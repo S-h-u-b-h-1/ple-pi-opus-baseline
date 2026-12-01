@@ -28,7 +28,7 @@ def matrix(models, calls, repeats):
 def local_environment():
     keys = ("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL",
             "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "HF_HOME", "HF_TOKEN_PATH",
-            "XDG_CACHE_HOME", "SSL_CERT_FILE", "SSL_CERT_DIR", "UV_CACHE_DIR")
+            "XDG_CACHE_HOME", "SSL_CERT_FILE", "SSL_CERT_DIR", "UV_CACHE_DIR", "HARBOR")
     return {k: os.environ[k] for k in keys if k in os.environ}
 
 
@@ -40,6 +40,25 @@ def command(args, cwd, *, log=None):
                                 stderr=subprocess.STDOUT, check=False)
     if result.returncode:
         raise RuntimeError(f"Official command failed ({result.returncode}); inspect {log.name}")
+
+
+def check_evaluator(kit):
+    """Reuse the existing evaluator and validate it before model inference."""
+    selected = os.environ.get("HARBOR") or shutil.which("harbor")
+    if not selected:
+        selected = str(kit.parent / "bin" / "harbor")
+    executable = shutil.which(selected)
+    if not executable:
+        raise RuntimeError("Harbor is unavailable; set HARBOR to the existing executable")
+    os.environ["HARBOR"] = executable
+    probe = (
+        "import sys\nfrom eval.run import check_harbor, harbor_python, HARBOR_VERSION\n"
+        "if harbor_python(sys.argv[1]) is None:\n"
+        "    sys.exit('Cannot verify Harbor interpreter')\n"
+        "check_harbor(sys.argv[1])\nprint(HARBOR_VERSION)"
+    )
+    version = command([str(kit / ".venv/bin/python"), "-c", probe, executable], kit)
+    return {"executable": executable, "version": version}
 
 
 def kit_provenance(kit):
@@ -116,6 +135,7 @@ def main():
     provenance = kit_provenance(kit)
     jobs = matrix(args.models, args.calls, args.repeats)
     env_file = args.env_file.resolve() if args.env_file else None
+    evaluator = None
     if args.run:
         if not env_file or not env_file.is_file() or stat.S_IMODE(env_file.stat().st_mode) & 0o077:
             ap.error("--run needs a private existing --env-file (mode 600)")
@@ -124,6 +144,8 @@ def main():
             ap.error("The local credential file must contain only MODEL_API_KEY")
         if env_file == SOURCE or SOURCE in env_file.parents or work in env_file.parents:
             ap.error("Keep credentials outside source and study directories")
+        evaluator = check_evaluator(kit)
+        print(f"Harbor {evaluator['version']} dependency check passed: {evaluator['executable']}", flush=True)
     work.mkdir(parents=True)
     task_ids = [t.strip() for t in args.tasks.split(",") if t.strip()]
     if args.tasks == "all":
@@ -137,6 +159,7 @@ def main():
         raise ValueError("Task selection must be nonempty and unique")
     manifest = {"source_commit": command(["git", "rev-parse", "HEAD"], SOURCE),
                 "kit_commit": provenance["commit"], "kit_provenance": provenance,
+                "evaluator": evaluator,
                 "tasks": task_ids, "jobs": jobs, "run_requested": args.run,
                 "judge": "local runner default; verify actual judge metadata in each result",
                 "task_runs": len(jobs) * len(task_ids), "results": []}

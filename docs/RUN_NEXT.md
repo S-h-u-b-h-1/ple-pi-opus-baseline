@@ -2,7 +2,9 @@
 
 Current verdict: **not yet qualified or demonstrated competitive for the Top 100**. The saved Kaggle writeup is submitted; that does not establish technical qualification or a judged rank.
 
-On 1 December 2026, this task again received a Docker socket permission denial and an Ollama localhost permission denial. Docker Desktop was subsequently started, and the participant's terminal confirmed Docker 29.10.1 with 11 CPUs. That terminal then stopped because Ollama was not running. The local kit Python and private gate credential file exist. No new model run was made.
+On 1 December 2026, the participant's Terminal successfully started the local services and ran the first configuration, `qwen3.5-4b-h0-c40-r1`. All seven required technical stages passed: schema, files, build, model, listen, smoke and MCP. The check reported `unready: own-model`, with the expected missing-artifacts warning before evaluation. Evaluation then stopped because Harbor was absent from the subprocess path. No engineering task ran and no new score exists.
+
+The existing Harbor 0.20.0 installation was found at `/tmp/axis-ple-current-20261130/bin/harbor`. Its official dependency check passes, including the kit agent and websockets imports. The runner now discovers this installation, retains the `HARBOR` override and checks dependencies before any model inference. The failed study remains preserved under `paired-pilot-20261201-214422-33371`; the next launch uses a fresh directory.
 
 From a Mac Terminal that already has access to those services, run:
 
@@ -14,7 +16,9 @@ Run it from this repository, or use the script's full path. This starts Ollama a
 
 Use `--run` instead if you have already started both services yourself. New Ollama instances use a 16,384-token context and one concurrent request. Existing instances retain their configuration. The Caddy gate retains its existing key and local port 8090; missing or incorrect credentials must be rejected before any evaluation starts.
 
-The launcher defaults to the existing kit and credential paths under `/tmp/axis-ple-current-20261130/`. Override them with `PLE_KIT` and `PLE_LOCAL_ENV` if they move. Credentials stay outside the repository and are never printed. `--prepare` creates configuration snapshots without inference.
+The launcher defaults to the existing kit and credential paths under `/tmp/axis-ple-current-20261130/`. Override them with `PLE_KIT` and `PLE_LOCAL_ENV` if they move. Set `HARBOR` only if its executable moves outside the command path and the kit's sibling `bin` directory. Credentials stay outside the repository and are never printed. `--prepare` creates configuration snapshots without inference.
+
+The next launch should print `Harbor 0.20.0 dependency check passed` before `Starting qwen3.5-4b-h0-c40-r1`. The current Work task still lacks Docker and localhost access, so the evaluation must run from the participant's Terminal.
 
 The current local kit includes committed Apple Silicon / Docker Compose compatibility changes. Study manifests now record its upstream base and changed paths, reject uncommitted tracked kit edits, and stop if the kit changes between paired jobs. These are local results, not organizer certification.
 

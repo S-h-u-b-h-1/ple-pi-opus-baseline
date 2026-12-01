@@ -44,7 +44,7 @@ The requirements expressly permit local-model artifact generation followed by a 
 
 The organizers run the 56 hidden tasks three times, for 168 scored runs. This is not an experiment that can be completed locally by writing a report.
 
-- The linked template declares its install and serve commands. This review has not verified the container build, 30-minute install limit, 2 GiB compressed harness size, 120-second binding/file-write/done smoke test, or operation under the final read-only and resource constraints.
+- The linked template declares its install and serve commands. This review has not verified its container build, 30-minute install limit, 2 GiB compressed harness size, or operation under the final read-only and resource constraints. The kit allows 120 seconds for binding; its smoke and MCP task timeouts are 600 and 420 seconds respectively.
 - Stage 2 supplies model access. External model servers, personal API keys and web search cannot be assumed available. No new external service has been added to the unchanged template.
 - The artifacts and a live dev sample may be re-scored. Historical reference reward is not a fresh score, reproducibility pass, or leaderboard rank.
 - Prize eligibility requires a Stage 2 mean of at least 0.138 and membership of the performance–cost Pareto frontier. Among that frontier, mean score determines the top three, with the stated writeup/timestamp tiebreakers. Neither submission nor historical development performance establishes this.
@@ -55,3 +55,5 @@ The organizers run the 56 hidden tasks three times, for 168 scored runs. This is
 The revision uses a direct first-person account, grounds the opening in the unchanged 1,098-byte IFC file, replaces generic engineering prose with a workflow table, corrects the model-switch rule, and consolidates the limitations. It preserves attribution and does not claim the reference harness is original AXIS code.
 
 No new engineering run was completed during this review. The unresolved requirements need working execution access and actual measurements, rather than further wording changes.
+
+Later on 1 December, the separate experimental 4B configuration passed all seven required technical stages in the participant's Terminal, including container build, smoke and MCP. It still reported `unready: own-model`, and evaluation stopped before a task ran because Harbor was missing from the execution path. The launcher now finds and validates the existing Harbor 0.20.0 installation. These checks do not qualify the linked Pi/Opus template or establish a new engineering score.

@@ -1,11 +1,42 @@
 """Experiment accounting tests; synthetic fixtures are never benchmark evidence."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import subprocess
 import unittest
+from unittest.mock import patch
 
-from run_study import matrix, configuration, result_summary, kit_provenance
+from run_study import matrix, configuration, result_summary, kit_provenance, local_environment, check_evaluator
+
+
+class EvaluatorSetupTests(unittest.TestCase):
+    def test_preserves_evaluator_path_without_paid_credentials(self):
+        with patch.dict(os.environ, {"PATH": "/usr/bin", "HARBOR": "/local/bin/harbor",
+                                    "OPENAI_API_KEY": "fixture", "MODEL_PROXY_KEY": "fixture"}, clear=True):
+            self.assertEqual(local_environment(), {"PATH": "/usr/bin", "HARBOR": "/local/bin/harbor"})
+
+    def test_reuses_cached_evaluator_when_it_is_not_on_path(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {"PATH": ""}, clear=True):
+            root = Path(folder)
+            harbor = root / "bin/harbor"
+            harbor.parent.mkdir()
+            harbor.write_text("#!/bin/sh\nexit 0\n")
+            harbor.chmod(0o700)
+            with patch("run_study.command", return_value="0.20.0") as probe:
+                result = check_evaluator(root / "ple-kit")
+            self.assertEqual(result, {"executable": str(harbor), "version": "0.20.0"})
+            self.assertEqual(local_environment()["HARBOR"], str(harbor))
+            self.assertEqual(probe.call_args.args[0][-1], str(harbor))
+            self.assertIn("check_harbor(sys.argv[1])", probe.call_args.args[0][2])
+
+    def test_invalid_explicit_evaluator_fails_before_probe(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(
+                os.environ, {"PATH": "", "HARBOR": str(Path(folder) / "missing")}, clear=True):
+            with patch("run_study.command") as probe:
+                with self.assertRaisesRegex(RuntimeError, "set HARBOR"):
+                    check_evaluator(Path(folder) / "ple-kit")
+            probe.assert_not_called()
 
 
 class StudyTests(unittest.TestCase):

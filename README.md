@@ -2,7 +2,7 @@
 
 An experimental branch for Shubhaang Kataruka's PLE entry. **This branch is not the submitted harness.** The Kaggle entry still points to the unchanged organizer Pi/Opus reference at `21bd64d0c3a8682c401755782d7f326dd1f31b17`.
 
-The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. No new engineering evaluation has run. Software validation: **117 passed, 2 skipped** out of 119 tests. The skips require localhost socket access.
+The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. The first paired configuration passed all seven required technical stages on 1 December 2026, but stopped before its engineering task because Harbor was absent from the execution path. No new engineering score exists. Software validation: **120 passed, 2 skipped** out of 122 tests. The skips require localhost socket access.
 
 ## Why this experiment exists
 
@@ -38,7 +38,7 @@ Use Python 3.12 with the kit dependencies installed. The existing official PLE k
 
 For the existing Mac setup, [run the prepared pilot](docs/RUN_NEXT.md) with `bash run_local_pilot.sh --start-services`. This explicit option starts missing Ollama and Caddy services for the pilot and stops only services it started. Use `--run` when both already work. The local kit has committed Docker compatibility changes; every new study records the upstream base and changed paths. Uncommitted tracked kit changes are rejected, and the kit must stay fixed between paired jobs.
 
-The two proposed models, `qwen3.5:4b` and `qwen3.5:9b`, already have local model manifests on the development machine. Their availability through the running server remains unverified here. They are from the same family; this satisfies a two-model study only after both runs complete, and does not establish cross-family generalization.
+The local authenticated gate listed both proposed models, `qwen3.5:4b` and `qwen3.5:9b`, during the first launch. The 4B model completed the container smoke and MCP checks; the 9B model has not yet run in this study. They are from the same family; this satisfies a two-model study only after both runs complete, and does not establish cross-family generalization.
 
 The local gate is `http://localhost:8090/v1`. Its credential file must contain only `MODEL_API_KEY`, have mode 600, and remain outside the source and run directories. Existing paid-provider credentials and proxy settings are not inherited. Configure a sufficient model context before the study; the wrapper's conversation limit is 24,000 characters, not a claim about the server's context capacity.
 
@@ -57,7 +57,9 @@ python run_study.py --kit /path/to/ple-kit --work /path/to/new-pilot-run \
 
 The source must be committed and clean. Each job receives a fresh repository. Both variants use identical prompts, budgets and models; only the handoff flag differs. The default is 40 calls, 240,000 accounted tokens, 4,096 output tokens per call, one repair and the existing 25-minute pilot watchdog. Those settings differ from the historical 20-call pilots, so compare the new paired runs with each other.
 
-The runner performs the official technical check, evaluation and artifact export, commits the generated artifacts, then repeats the full technical check. It stops on a failed command, missing technical stage, model mismatch, incomplete grading or changed dataset revision. Old results and existing directories are never overwritten.
+Before model inference, the runner locates Harbor through `HARBOR`, the command path, or the existing installation at `../bin/harbor` relative to the kit. It runs the kit's own version and dependency checks, preserves `HARBOR` for evaluation subprocesses and records the executable and version in the study manifest. The existing Harbor 0.20.0 installation passed this check after the initial path failure.
+
+The runner then performs the official technical check, evaluation and artifact export, commits the generated artifacts, and repeats the full technical check. It stops on a failed command, missing technical stage, model mismatch, incomplete grading or changed dataset revision. Old results and existing directories are never overwritten.
 
 A local-model check can pass its executed stages while reporting `unready: own-model`. That is recorded explicitly. It is not a sponsored-model connectivity pass or a claim that the candidate is submission-ready.
 
@@ -74,7 +76,7 @@ The original stage-2 reference remains pinned until a candidate has real evidenc
 
 ## Current blockers
 
-This Work task cannot connect to the local Ollama server: `connect: operation not permitted`. Docker access was also denied. No provider/proxy credentials are present in this task environment. The model checks, full 29-task comparison, repeated budget study and sponsored-model smoke remain incomplete.
+This Work task cannot connect to local Docker or Ollama because access is denied. The participant's Terminal can: its first 4B configuration passed schema, files, build, model, listen, smoke and MCP stages. The check reported `unready: own-model` and an expected missing-artifacts warning. Evaluation then stopped before running a task because Harbor was not on the inherited path. That launcher issue is fixed and its dependency probe passes; a new Terminal run is still required. The paired task results, full 29-task comparison, repeated budget study and sponsored-model check remain incomplete.
 
 The older `QUALIFICATION*`, `pilot-metadata.json` and budget-repair documents are historical records. They do not certify this candidate.
 
