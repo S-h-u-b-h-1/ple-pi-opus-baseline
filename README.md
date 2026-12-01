@@ -1,29 +1,83 @@
-# Submission template: Pi on Claude Opus 5.5
+# AXIS: planner-to-worker evidence handoff
 
-A working entry for the Physical-Engineering’s Last Exam harness competition: the [Pi](https://github.com/badlogic/pi-mono) coding agent calling `google-cloud/claude-opus-5-5`.
+An experimental branch for Shubhaang Kataruka's PLE entry. **This branch is not the submitted harness.** The Kaggle entry still points to the unchanged organizer Pi/Opus reference at `21bd64d0c3a8682c401755782d7f326dd1f31b17`.
 
-## Use it
+The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. No new engineering evaluation has run. Software validation: **106 passed, 2 skipped** out of 108 tests. The skips require localhost socket access.
 
-1. Click **Use this template**. Public works. Make it private if you add a `.env` with API keys or want to keep your code to yourself, and install the [PLE-submission](https://github.com/apps/ple-submission) app on it.
-2. Clone it next to the competition repository and set `name` in `submission.yaml`.
-3. From the competition repository, check the entry and run the dev set (a `google-cloud` model needs a local proxy, see `docs/models.md`):
-   ```bash
-   uv run python -m kit check ../your-repo
-   uv run python eval/run.py ../your-repo     # writes artifacts/
-   ```
-4. Commit everything, `artifacts/` included, push, and submit the commit on the competition site.
+## Why this experiment exists
 
-`artifacts/` already holds a dev-set run of Pi on Claude Opus 5.5 over all 29 dev tasks, so the template can be submitted unchanged. Once you change anything, `name` included, step 3 replaces it with your harness's run.
+Pilot 007 scored zero and left the 1,098-byte starter IFC unchanged. Its trace shows:
 
-## Files
+| Phase | Model requests | Accounted tokens |
+|---|---:|---:|
+| Planning | 3 | 14,075 |
+| Initial work | 5 | 24,962 |
+| First review | 4 | 24,060 |
+| Repair | 3 | 12,406 |
+| Second review | 3 | 15,298 |
 
-| File | Purpose |
-|---|---|
-| `submission.yaml` | The model, and the install and start commands |
-| `serve.py` | The WebSocket endpoint: hands each task to `harness.solve` |
-| `harness.py` | Runs Pi on each task. Edit `NOTE` (prompt), `THINKING`, or `UNKNOWN_MODEL` (limits for a model Pi doesn't know) |
-| `task-tools.ts` | Points Pi's `read`, `write`, `edit` and `bash` tools at the task container |
-| `taskbridge.py` | The competition protocol |
-| `package.json`, `package-lock.json` | Pi 1.1.0 and every package it uses, pinned. To upgrade, edit `package.json`, run `npm install --package-lock-only`, commit both |
-| `artifacts/` | The dev-set artifacts the portal grades, one folder per dev task |
-| `AGENTS.md` | The full rules, for a coding agent working on your entry |
+Review used **39,358 tokens, 43.3% of the total**, despite the missing geometry. The agent read the site data six times, the IFC contract five times and the example IFC three times. These counts come from the old trace; they are not estimated savings.
+
+The planner's tool observations were discarded when the worker conversation started. This candidate passes bounded excerpts of successful planner file reads to the worker. It labels them as earlier, potentially stale source data, excludes known output files, and leaves the independent reviewer unchanged. The default is disabled; `EVIDENCE_HANDOFF=1` enables it.
+
+This is a testable hypothesis, not a demonstrated performance improvement. Excerpts may omit relevant information, add prompt cost, or become stale. The worker must still read omitted or changed evidence. Independent checks and limits remain in place.
+
+## What was verified
+
+Five regression tests cover transfer despite a malformed ledger, unchanged behavior when disabled, exclusion of output snapshots, failed-read rejection and bounded excerpts. Two failed on the original implementation and passed after the change. Five further tests cover the paired study and accurate handling of missing grades.
+
+```bash
+python -m unittest discover -s tests -q
+```
+
+These are software tests, not PLE scores or official container smoke tests. `TRACE_FINDINGS.json` records the old measurements and source hashes without reproducing task inputs.
+
+## Reproduce the paired experiment
+
+Use Python 3.12 with the kit dependencies installed. The existing official PLE kit, Docker, Harbor, dataset access, Ollama and the authenticated local model gate must work in the execution environment. No permission settings are changed by these scripts.
+
+The two proposed models, `qwen3.5:4b` and `qwen3.5:9b`, already have local model manifests on the development machine. Their availability through the running server remains unverified here. They are from the same family; this satisfies a two-model study only after both runs complete, and does not establish cross-family generalization.
+
+The local gate is `http://localhost:8090/v1`. Its credential file must contain only `MODEL_API_KEY`, have mode 600, and remain outside the source and run directories. Existing paid-provider credentials and proxy settings are not inherited. Configure a sufficient model context before the study; the wrapper's conversation limit is 24,000 characters, not a claim about the server's context capacity.
+
+Prepare the four paired configurations without inference:
+
+```bash
+python run_study.py --kit /path/to/ple-kit --work /path/to/new-pilot-plan
+```
+
+Run the same paired single-task pilot in an authorized environment:
+
+```bash
+python run_study.py --kit /path/to/ple-kit --work /path/to/new-pilot-run \
+  --env-file /path/to/private/local.env --run
+```
+
+The source must be committed and clean. Each job receives a fresh repository. Both variants use identical prompts, budgets and models; only the handoff flag differs. The default is 40 calls, 240,000 accounted tokens, 4,096 output tokens per call, one repair and the existing 25-minute pilot watchdog. Those settings differ from the historical 20-call pilots, so compare the new paired runs with each other.
+
+The runner performs the official technical check, evaluation and artifact export, commits the generated artifacts, then repeats the full technical check. It stops on a failed command, missing technical stage, model mismatch, incomplete grading or changed dataset revision. Old results and existing directories are never overwritten.
+
+A local-model check can pass its executed stages while reporting `unready: own-model`. That is recorded explicitly. It is not a sponsored-model connectivity pass or a claim that the candidate is submission-ready.
+
+After inspecting the pilot, expand the same comparison:
+
+```bash
+python run_study.py --kit /path/to/ple-kit --work /path/to/new-full-run \
+  --env-file /path/to/private/local.env --tasks all --run
+```
+
+That is **116 task runs**: 29 tasks × two models × two handoff settings. For repeated ablations or a budget curve, use fresh work directories with `--repeats 3` and `--calls 20`, `40`, or `80`. Repeats are independent runs, not controlled random seeds; `--trials 1` in the official runner controls concurrency.
+
+The original stage-2 reference remains pinned until a candidate has real evidence. The competition permits changing the local model declaration to a sponsored model with disclosure. Do not edit artifact provenance or present the local judge as the official judge.
+
+## Current blockers
+
+This Work task cannot connect to the local Ollama server: `connect: operation not permitted`. Docker access was also denied. No provider/proxy credentials are present in this task environment. The model checks, full 29-task comparison, repeated budget study and sponsored-model smoke remain incomplete.
+
+The older `QUALIFICATION*`, `pilot-metadata.json` and budget-repair documents are historical records. They do not certify this candidate.
+
+## Attribution
+
+Apache-2.0; original copyright notices and `NOTICE` are retained. AXIS derives from Google's plan-verify example and official task bridge. No task solutions or grader logic are embedded in this runtime. The public submission template, PLE kit and competition rules remain authoritative.
+
+Sources: [PLE competition](https://www.kaggle.com/competitions/physical-engineerings-last-exam/overview), [official kit](https://github.com/google-research/ple), [Ollama tool calling](https://docs.ollama.com/capabilities/tool-calling).

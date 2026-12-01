@@ -1,0 +1,17 @@
+AXIS-PLE
+Copyright 2026 Shubhaang Kataruka
+
+This project uses taskbridge.py from Google's Physical-Engineering's Last Exam
+competition kit and derives its planner / worker / verifier structure from the
+official plan-verify example. Original copyright notices are retained.
+
+Upstream: https://github.com/google-research/ple
+Source commit: 5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2
+License: Apache License 2.0 (see LICENSE).
+
+taskbridge.py has local diagnostic-only patches to avoid logging malformed frame
+contents, raw exception messages and subprocess stderr; protocol behavior is retained.
+
+upstream_plan_verify.py is retained as an attributed reference implementation;
+the AXIS entrypoint does not import or run it. Its own optional SDK dependency
+is not needed by AXIS.

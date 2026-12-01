@@ -11,6 +11,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+# AXIS-PLE modifications (2026): diagnostic logs and terminal exception messages
+# retain event/exception types only, never raw frame or exception contents.
 
 """Serve-protocol plumbing for a PLEBench harness (`docs/protocol.md`).
 
@@ -143,8 +145,7 @@ class Session:
           msg = None
         if not isinstance(msg, dict):
           print(
-              "taskbridge: skipped a frame that is not a JSON object:"
-              f" {str(frame)[:200]!r}",
+              "taskbridge: skipped a frame that is not a JSON object",
               file=sys.stderr,
               flush=True,
           )
@@ -166,7 +167,7 @@ class Session:
     except Exception as exc:  # pylint: disable=broad-exception-caught
       print(
           "taskbridge: stopped reading the evaluator's messages:"
-          f" {type(exc).__name__}: {exc}",
+          f" {type(exc).__name__}",
           file=sys.stderr,
           flush=True,
       )
@@ -599,7 +600,7 @@ async def _session(ws: Any, handler: Any) -> None:
       })
     elif not isinstance(exc, Cancelled):
       print(
-          f"harness error: {type(exc).__name__}: {exc}",
+          f"harness error: {type(exc).__name__}",
           file=sys.stderr,
           flush=True,
       )
@@ -607,16 +608,14 @@ async def _session(ws: Any, handler: Any) -> None:
         # a summary written before the failure still reaches the graders, who
         # read the final message
         await session.log(
-            f"harness error after its summary: {type(exc).__name__}: {exc}"[
-                :2000
-            ]
+            f"harness error after its summary: {type(exc).__name__}"
         )
         await session.send(
             {"type": "done", "final_message": _final(session.final_message)}
         )
       else:
         await session.send(
-            {"type": "error", "message": f"{type(exc).__name__}: {exc}"[:2000]}
+            {"type": "error", "message": f"harness error: {type(exc).__name__}"}
         )
     else:
       # The evaluator closes the socket 10 s after cancel: give the handler 2 s
@@ -1437,8 +1436,8 @@ async def run_process(
   """Runs an agent subprocess until exit, cancellation, or `stop_before_sec`.
 
   Terminates the subprocess's entire process group via `_stop` when finished or
-  timed out. Streams stderr lines to the task log and passes stdout lines to
-  `on_line` if provided.
+  timed out. Records stderr line sizes in the task log and passes stdout lines
+  to `on_line` if provided. Raw stderr is returned in memory, not logged.
 
   Args:
     argv: Command and arguments list for `create_subprocess_exec`.
@@ -1448,7 +1447,7 @@ async def run_process(
     stdin: Optional bytes to write to the subprocess's standard input.
     on_line: Optional async callback `on_line(line_bytes)` for stdout lines.
     stop_before_sec: Seconds to reserve before the session deadline.
-    log_prefix: Prefix prepended to stderr lines sent to the task log.
+    log_prefix: Prefix prepended to subprocess lifecycle metadata.
 
   Returns:
     A `Finished` instance with the exit code, recent stderr lines, and whether
@@ -1482,9 +1481,10 @@ async def run_process(
       text = line.decode("utf-8", "replace").rstrip()
       err.append(text[:2000])  # a line can be MAX_LINE long
       del err[:-50]
-      print(f"{log_prefix}{text}", file=sys.stderr, flush=True)
+      metadata = f"subprocess stderr line: {len(line)} bytes"
+      print(metadata, file=sys.stderr, flush=True)
       if text:
-        await session.log(f"{log_prefix}{text}"[:2000])
+        await session.log(metadata)
 
   pumps = asyncio.gather(
       pump_err(),
@@ -1526,3 +1526,4 @@ async def _stop(proc: Any) -> None:
   with contextlib.suppress(ProcessLookupError):
     os.killpg(proc.pid, signal.SIGKILL)
   await proc.wait()
+

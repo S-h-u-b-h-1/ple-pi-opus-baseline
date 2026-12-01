@@ -1,0 +1,20 @@
+{
+  "tests": {
+    "passed": 89,
+    "failed": 0,
+    "skipped": 0,
+    "scope": "offline unit, synthetic transport, integration, protocol and loopback; no live inference"
+  },
+  "configuration_validation": "pass; local-only warning expected",
+  "reference": "/tmp/axis-ple-current-20261130/axis-ple-local-pilot",
+  "implementation": "explicit api_compatibility=ollama selected only by local pilot_serve.py",
+  "default_openai_profile": "retained and covered by regressions",
+  "sources": [
+    "https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx"
+  ],
+  "limitations": [
+    "The actual live malformed-verdict cause remains unconfirmed because raw model replies were not retained.",
+    "Compatibility changes need bounded live validation after Docker Desktop update.",
+    "No measured engineering tasks and no score improvement claimed."
+  ]
+}

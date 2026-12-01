@@ -1,0 +1,54 @@
+{
+  "scope": "analysis of existing pilot 007; not a new engineering run",
+  "source_commit": "d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba",
+  "model": "openai-compatible/qwen3.5:4b",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "reward": 0.0,
+  "phases": [
+    {
+      "phase": "plan",
+      "calls": 3,
+      "tokens": 14075
+    },
+    {
+      "phase": "work",
+      "calls": 5,
+      "tokens": 24962
+    },
+    {
+      "phase": "verify",
+      "calls": 4,
+      "tokens": 24060
+    },
+    {
+      "phase": "repair",
+      "calls": 3,
+      "tokens": 12406
+    },
+    {
+      "phase": "verify",
+      "calls": 3,
+      "tokens": 15298
+    }
+  ],
+  "review_token_share": 0.43345337606414025,
+  "read_file_counts": {
+    "agent_view.json": 6,
+    "docs/ifc_contract.md": 5,
+    "submission/model.ifc": 2,
+    "docs/example.ifc": 3,
+    "other_or_failed_path": 1
+  },
+  "source_sha256": {
+    "trajectory.json": "6065cfd19ebff565bfe9eacfba7e130298e6df49c929a9543bfbf68fe8cb799c",
+    "axis-ple-local-pilot.txt": "71b4ad9f24c9b78cc7c5e546dd4bae59ce2638f85547eaccd67cde6c1598e793"
+  },
+  "candidate": "bounded planner read excerpts supplied to worker; independent reviewer unchanged",
+  "candidate_engineering_runs": 0,
+  "software_tests": {
+    "run": 108,
+    "passed": 106,
+    "skipped": 2,
+    "failures": 0
+  }
+}

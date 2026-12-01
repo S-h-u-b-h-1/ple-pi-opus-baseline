@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-30",
+  "recovered_source_commit": "f9722ee3c0ed2c1fcd76597befa0fd4e59f553d9",
+  "scope": "Local synthetic qualification only; not official-container or engineering-score evidence.",
+  "python": "3.12.16",
+  "artifact_check_subprocess_python": "Python 3.12.16",
+  "dependencies": {
+    "httpx": "0.28.1",
+    "websockets": "17.4",
+    "PyYAML": "6.0.3",
+    "httpcore": "1.0.9",
+    "anyio": "4.16.0",
+    "certifi": "2026.11.20",
+    "idna": "3.20",
+    "h11": "0.16.0",
+    "typing_extensions": "4.16.0"
+  },
+  "dependency_source": "Existing local package cache; no package installation or downloads.",
+  "test_command": "python3.12 -m unittest discover -s tests -v (cached dependency paths and official-kit snapshot on Python search path; Python 3.12 first on subprocess PATH)",
+  "tests_run": 81,
+  "passed": 79,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [
+    {
+      "test": "test_real_cancel_releases_request_and_preserves_summary_once (test_protocol_loopback.LoopbackProtocolTests.test_real_cancel_releases_request_and_preserves_summary_once)",
+      "reason": "Loopback socket unavailable: PermissionError"
+    },
+    {
+      "test": "test_real_handshake_file_exec_usage_and_one_done (test_protocol_loopback.LoopbackProtocolTests.test_real_handshake_file_exec_usage_and_one_done)",
+      "reason": "Loopback socket unavailable: PermissionError"
+    }
+  ],
+  "python_sources_parsed": 12,
+  "official_validate": "Passed: axis-ple, google-cloud/claude-opus-5-5 (Claude Opus 5.5); egress none",
+  "official_kit_snapshot_commit": "5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2",
+  "real_websocket_checks_passed": 0,
+  "docker_smoke": "Not run",
+  "real_model_calls": 0,
+  "official_task_runs": 0,
+  "repair": "Malformed fenced JSON without newline now raises ValueError consumed by existing invalid-ledger/unknown-review handling instead of uncaught IndexError. Three regressions failed before the fix and pass after it.",
+  "runtime_files_changed": [
+    "harness.py"
+  ],
+  "added_or_updated_tests": [
+    "tests/test_harness.py",
+    "tests/test_protocol_loopback.py"
+  ]
+}

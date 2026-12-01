@@ -1,0 +1,20 @@
+{
+  "tests": {
+    "passed": 93,
+    "failed": 0,
+    "skipped": 0,
+    "live_model_calls": 0
+  },
+  "pre_fix_regressions": {
+    "new_tests": 4,
+    "previous_adapter_errors": 2,
+    "previous_adapter_passes": 2,
+    "missing_json_finalization_reproduced": true
+  },
+  "configuration_validation": "pass; local model warning expected",
+  "parent_live_quality": "No established gain: smoke/MCP requirement ledger invalid; smoke verifier malformed, MCP structured verdict unsupported by evidence",
+  "candidate_live_quality": "unknown; not yet run",
+  "sources": [
+    "https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx"
+  ]
+}

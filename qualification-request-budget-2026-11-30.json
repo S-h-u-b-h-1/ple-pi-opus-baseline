@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-30",
+  "base_source_commit": "c744fb4c0750c7c26a40bab8ab68e4fd29967b53",
+  "scope": "Synthetic software tests plus localhost WebSocket transport; no engineering task score",
+  "python": "3.12.14",
+  "test_command": "PYTHONPATH=../official-kit-snapshot python3 -m unittest discover -s tests -v",
+  "tests_run": 84,
+  "passed": 84,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [],
+  "real_websocket_checks_passed": 2,
+  "official_protocol_validation_enabled": true,
+  "new_regressions": 3,
+  "new_regressions_fail_against_base": 3,
+  "official_task_runs": 0,
+  "real_model_calls": 0,
+  "official_kit_snapshot_commit": "5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2",
+  "runtime_files_changed": [
+    "harness.py"
+  ],
+  "preserved_prior_qualification": "qualification-2026-11-30.json"
+}
