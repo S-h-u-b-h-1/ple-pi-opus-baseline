@@ -3,8 +3,8 @@
 set -eu
 
 case "${1:-}" in
-  --run|--prepare) mode="$1" ;;
-  *) echo "Usage: bash run_local_pilot.sh --prepare|--run"; exit 2 ;;
+  --run|--prepare|--start-services) mode="$1" ;;
+  *) echo "Usage: bash run_local_pilot.sh --prepare|--run|--start-services"; exit 2 ;;
 esac
 
 source_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
@@ -20,9 +20,14 @@ fi
 
 export UV_CACHE_DIR="${UV_CACHE_DIR:-/tmp/ple-entry-review-20261201/uv-cache}"
 args=("$source_dir/run_study.py" --kit "$kit_dir" --work "$study_dir")
-if [[ "$mode" == --run ]]; then
+if [[ "$mode" != --prepare ]]; then
   echo "Checking existing services before four local pilot runs. No paid provider is configured."
-  docker info --format 'Docker {{.ServerVersion}}: {{.NCPU}} CPUs, {{.MemTotal}} bytes RAM' || exit 1
+  docker_info="$(docker info --format 'Docker {{.ServerVersion}}: {{.NCPU}} CPUs, {{.MemTotal}} bytes RAM')" || exit 1
+  printf '%s\n' "$docker_info"
+  if [[ "$mode" == --start-services ]]; then
+    exec "$python_bin" "$source_dir/run_with_local_services.py" --kit "$kit_dir" \
+      --work "$study_dir" --env-file "$credential_file"
+  fi
   ollama list || exit 1
   args+=(--env-file "$credential_file" --run)
 fi

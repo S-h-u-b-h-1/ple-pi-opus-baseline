@@ -2,7 +2,7 @@
 
 An experimental branch for Shubhaang Kataruka's PLE entry. **This branch is not the submitted harness.** The Kaggle entry still points to the unchanged organizer Pi/Opus reference at `21bd64d0c3a8682c401755782d7f326dd1f31b17`.
 
-The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. No new engineering evaluation has run. Software validation: **109 passed, 2 skipped** out of 111 tests. The skips require localhost socket access.
+The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. No new engineering evaluation has run. Software validation: **117 passed, 2 skipped** out of 119 tests. The skips require localhost socket access.
 
 ## Why this experiment exists
 
@@ -36,7 +36,7 @@ These are software tests, not PLE scores or official container smoke tests. `TRA
 
 Use Python 3.12 with the kit dependencies installed. The existing official PLE kit, Docker, Harbor, dataset access, Ollama and the authenticated local model gate must work in the execution environment. No permission settings are changed by these scripts.
 
-For the existing Mac setup, [run the prepared pilot](docs/RUN_NEXT.md) with `bash run_local_pilot.sh --run`. The local kit has committed Docker compatibility changes; every new study records the upstream base and changed paths. Uncommitted tracked kit changes are rejected, and the kit must stay fixed between paired jobs.
+For the existing Mac setup, [run the prepared pilot](docs/RUN_NEXT.md) with `bash run_local_pilot.sh --start-services`. This explicit option starts missing Ollama and Caddy services for the pilot and stops only services it started. Use `--run` when both already work. The local kit has committed Docker compatibility changes; every new study records the upstream base and changed paths. Uncommitted tracked kit changes are rejected, and the kit must stay fixed between paired jobs.
 
 The two proposed models, `qwen3.5:4b` and `qwen3.5:9b`, already have local model manifests on the development machine. Their availability through the running server remains unverified here. They are from the same family; this satisfies a two-model study only after both runs complete, and does not establish cross-family generalization.
 
