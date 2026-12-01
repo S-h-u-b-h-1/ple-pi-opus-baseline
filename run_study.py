@@ -42,6 +42,15 @@ def command(args, cwd, *, log=None):
         raise RuntimeError(f"Official command failed ({result.returncode}); inspect {log.name}")
 
 
+def kit_provenance(kit):
+    if command(["git", "status", "--porcelain", "--untracked-files=no"], kit):
+        raise RuntimeError("Commit or resolve tracked kit changes before running a study")
+    upstream = command(["git", "merge-base", "HEAD", "origin/main"], kit)
+    return {"commit": command(["git", "rev-parse", "HEAD"], kit),
+            "upstream_commit": upstream,
+            "changed_paths": command(["git", "diff", "--name-only", upstream, "HEAD"], kit).splitlines()}
+
+
 def check_report(path):
     data = json.loads(path.read_text())
     passed = {s["name"] for s in data.get("stages", []) if s["status"] == "pass"}
@@ -104,6 +113,7 @@ def main():
         ap.error("--kit must be the full official PLE checkout")
     if command(["git", "status", "--porcelain"], SOURCE):
         ap.error("Commit the candidate source before preparing a reproducible study")
+    provenance = kit_provenance(kit)
     jobs = matrix(args.models, args.calls, args.repeats)
     env_file = args.env_file.resolve() if args.env_file else None
     if args.run:
@@ -126,7 +136,7 @@ def main():
     if not task_ids or len(set(task_ids)) != len(task_ids):
         raise ValueError("Task selection must be nonempty and unique")
     manifest = {"source_commit": command(["git", "rev-parse", "HEAD"], SOURCE),
-                "kit_commit": command(["git", "rev-parse", "HEAD"], kit),
+                "kit_commit": provenance["commit"], "kit_provenance": provenance,
                 "tasks": task_ids, "jobs": jobs, "run_requested": args.run,
                 "judge": "local runner default; verify actual judge metadata in each result",
                 "task_runs": len(jobs) * len(task_ids), "results": []}
@@ -149,8 +159,12 @@ def main():
         command(["git", "add", "--all"], entry)
         command(["git", "commit", "-qm", "Freeze local paired study configuration"], entry)
         job["entry_commit"] = command(["git", "rev-parse", "HEAD"], entry)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
         if not args.run:
             continue
+        if kit_provenance(kit) != provenance:
+            raise RuntimeError("Kit changed after study preparation; preserve the study and investigate")
+        print(f"Starting {job['id']}; logs: {folder}", flush=True)
         base = ["uv", "run", "--no-sync", "python"]
         common = ["--env-file", str(env_file), "--model-base-url", ENDPOINT]
         check_dir = folder / "check-before"
