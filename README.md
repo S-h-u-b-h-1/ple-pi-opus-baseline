@@ -2,7 +2,7 @@
 
 An experimental branch for Shubhaang Kataruka's PLE entry. **This branch is not the submitted harness.** The Kaggle entry still points to the unchanged organizer Pi/Opus reference at `21bd64d0c3a8682c401755782d7f326dd1f31b17`.
 
-The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. The first paired configuration passed all seven required technical stages on 1 December 2026, but stopped before its engineering task because Harbor was absent from the execution path. No new engineering score exists. Software validation: **120 passed, 2 skipped** out of 122 tests. The skips require localhost socket access.
+The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. After the Harbor path fix, the first paired configuration completed one engineering task on 1 December 2026: **0.000 reward in 664 seconds**, with the starter IFC unchanged. The remaining three configurations did not run. On 2 December, the temporary kit and service setup directory was found missing. See the [verified progress record](docs/PROGRESS_2026-12-02.md). Last software validation: **120 passed, 2 skipped** out of 122 tests; these tests were not rerun for this documentation update.
 
 ## Why this experiment exists
 
@@ -76,7 +76,9 @@ The original stage-2 reference remains pinned until a candidate has real evidenc
 
 ## Current blockers
 
-This Work task cannot connect to local Docker or Ollama because access is denied. The participant's Terminal can: its first 4B configuration passed schema, files, build, model, listen, smoke and MCP stages. The check reported `unready: own-model` and an expected missing-artifacts warning. Evaluation then stopped before running a task because Harbor was not on the inherited path. That launcher issue is fixed and its dependency probe passes; a new Terminal run is still required. The paired task results, full 29-task comparison, repeated budget study and sponsored-model check remain incomplete.
+The initial Harbor path problem was fixed, and the participant's Terminal then completed the first 4B engineering evaluation. It scored zero and produced no usable exported files. The runner raised on the artifact-export failure before recording the complete measurement in `study.json`, so that manifest still lists zero completed jobs; the saved `results.json` proves one measured failure. Three configurations remain unrun.
+
+The entire `/tmp/axis-ple-current-20261130` directory is now absent, including the kit Python, Harbor and local gate configuration. The launch command therefore cannot start. Restore the runtime in a persistent location and resolve study accounting before another paired run. Docker and localhost access from this Work task remain restricted. The paired comparison, full 29-task comparison, repeated budget study and sponsored-model check remain incomplete.
 
 The older `QUALIFICATION*`, `pilot-metadata.json` and budget-repair documents are historical records. They do not certify this candidate.
 
