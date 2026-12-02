@@ -32,14 +32,15 @@ def local_environment():
     return {k: os.environ[k] for k in keys if k in os.environ}
 
 
-def command(args, cwd, *, log=None):
+def command(args, cwd, *, log=None, check=True):
     if log is None:
         return subprocess.check_output(args, cwd=cwd, env=local_environment(), text=True).strip()
     with log.open("x") as stream:
         result = subprocess.run(args, cwd=cwd, env=local_environment(), stdout=stream,
                                 stderr=subprocess.STDOUT, check=False)
-    if result.returncode:
+    if check and result.returncode:
         raise RuntimeError(f"Official command failed ({result.returncode}); inspect {log.name}")
+    return result.returncode
 
 
 def check_evaluator(kit):
@@ -95,6 +96,30 @@ def result_summary(path, expected_tasks):
                 if tasks and len(measured) == len(tasks) and data.get("complete") is True else None,
             "unmeasured_tasks": [t["id"] for t in tasks if t not in measured],
             "results_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def record_evaluation(manifest, manifest_path, job, output, returncode, log):
+    """Preserve a measured result even when the runner refuses its artifacts."""
+    summary = result_summary(output / "results.json", manifest["tasks"])
+    if summary["model"] != "openai-compatible/" + job["model"]:
+        raise RuntimeError("Result model does not match the requested model")
+    if not summary["complete"] or summary["measured_count"] != len(manifest["tasks"]):
+        raise RuntimeError("Evaluation is incomplete; preserve it and resolve the missing grades")
+    if manifest["results"] and summary["tasks_revision"] != manifest["results"][0]["tasks_revision"]:
+        raise RuntimeError("Dataset changed between jobs; do not compare these runs")
+    # This is the official runner's observed export-refusal exit, not a generic
+    # permission to ignore process errors. Keep an unexpected exit fatal.
+    lines = log.read_text().strip().splitlines()
+    refused = (returncode == 1 and any(line.lstrip().startswith("REFUSED  ") for line in lines)
+               and bool(lines) and lines[-1] ==
+               "not ready to commit: the server would refuse these artifacts (the REFUSED lines above); fix what they say, run the dev set again, and commit then")
+    summary.update(id=job["id"], evaluation_exit_code=returncode,
+                   artifact_export="refused" if refused else "pending_check" if returncode == 0 else "runner_failed")
+    manifest["results"].append(summary)
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    if returncode and not refused:
+        raise RuntimeError(f"Evaluation was measured but the runner failed ({returncode}); inspect {log.name}")
+    return summary
 
 
 def configuration(job):
@@ -195,16 +220,14 @@ def main():
                 kit, log=folder / "check-before.log")
         check_report(check_dir / "check.json")
         output = folder / "evaluation"
-        command(base + ["eval/run.py", str(entry), "--tasks", ",".join(task_ids),
+        evaluation_log = folder / "evaluation.log"
+        returncode = command(base + ["eval/run.py", str(entry), "--tasks", ",".join(task_ids),
                         "--trials", "1", "--attempts", "3", "--out", str(output)] + common,
-                kit, log=folder / "evaluation.log")
-        summary = result_summary(output / "results.json", task_ids)
-        if summary["model"] != "openai-compatible/" + job["model"]:
-            raise RuntimeError("Result model does not match the requested model")
-        if not summary["complete"] or summary["measured_count"] != len(task_ids):
-            raise RuntimeError("Evaluation is incomplete; preserve it and resolve the missing grades")
-        if manifest["results"] and summary["tasks_revision"] != manifest["results"][0]["tasks_revision"]:
-            raise RuntimeError("Dataset changed between jobs; do not compare these runs")
+                kit, log=evaluation_log, check=False)
+        summary = record_evaluation(manifest, manifest_path, job, output, returncode, evaluation_log)
+        if summary["artifact_export"] == "refused":
+            print(f"Measured {job['id']}: {summary['full_task_mean']:.3f}; artifacts refused. Continuing the study.", flush=True)
+            continue
         command(["git", "add", "--", "artifacts"], entry)
         command(["git", "commit", "-qm", "Record official local evaluation artifacts"], entry)
         check_dir = folder / "check-after"
@@ -212,11 +235,13 @@ def main():
                 kit, log=folder / "check-after.log")
         summary["technical_check"] = check_report(check_dir / "check.json")
         summary["artifact_commit"] = command(["git", "rev-parse", "HEAD"], entry)
-        manifest["results"].append({"id": job["id"], **summary})
+        summary["artifact_export"] = "validated"
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     print(json.dumps({"study": str(manifest_path), "prepared_jobs": len(jobs),
-                      "completed_jobs": len(manifest["results"]), "task_runs": manifest["task_runs"]}))
+                      "completed_jobs": len(manifest["results"]),
+                      "validated_artifact_jobs": sum(r.get("artifact_export") == "validated" for r in manifest["results"]),
+                      "task_runs": manifest["task_runs"]}))
 
 
 if __name__ == "__main__":

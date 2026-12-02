@@ -2,7 +2,7 @@
 
 An experimental branch for Shubhaang Kataruka's PLE entry. **This branch is not the submitted harness.** The Kaggle entry still points to the unchanged organizer Pi/Opus reference at `21bd64d0c3a8682c401755782d7f326dd1f31b17`.
 
-The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. After the Harbor path fix, the first paired configuration completed one engineering task on 1 December 2026: **0.000 reward in 664 seconds**, with the starter IFC unchanged. The remaining three configurations did not run. On 2 December, the temporary kit and service setup directory was found missing. See the [verified progress record](docs/PROGRESS_2026-12-02.md). Last software validation: **120 passed, 2 skipped** out of 122 tests; these tests were not rerun for this documentation update.
+The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. After the Harbor path fix, the first paired configuration completed one engineering task on 1 December 2026: **0.000 reward in 664 seconds**, with the starter IFC unchanged. The remaining three configurations did not run. On 2 December, the temporary kit and service setup directory was found missing. See the [verified progress record](docs/PROGRESS_2026-12-02.md). Software validation after the accounting fix: **126 passed, 2 skipped** out of 128 tests. A replay of the saved pilot result now records its measured zero separately from the refused artifact export; no new engineering evaluation was run.
 
 ## Why this experiment exists
 
@@ -59,7 +59,7 @@ The source must be committed and clean. Each job receives a fresh repository. Bo
 
 Before model inference, the runner locates Harbor through `HARBOR`, the command path, or the existing installation at `../bin/harbor` relative to the kit. It runs the kit's own version and dependency checks, preserves `HARBOR` for evaluation subprocesses and records the executable and version in the study manifest. The existing Harbor 0.20.0 installation passed this check after the initial path failure.
 
-The runner then performs the official technical check, evaluation and artifact export, commits the generated artifacts, and repeats the full technical check. It stops on a failed command, missing technical stage, model mismatch, incomplete grading or changed dataset revision. Old results and existing directories are never overwritten.
+The runner then performs the official technical check, evaluation and artifact export. It records complete measured results immediately. The official no-usable-artifacts refusal remains a measured result with `artifact_export: refused`, and the paired study continues without committing those artifacts or claiming a postcheck pass. Accepted exports are committed and receive the full technical check. Unexpected command failures, missing technical stages, model mismatches, incomplete grading and changed dataset revisions still stop the study. Old results and existing directories are never overwritten.
 
 A local-model check can pass its executed stages while reporting `unready: own-model`. That is recorded explicitly. It is not a sponsored-model connectivity pass or a claim that the candidate is submission-ready.
 
@@ -78,7 +78,7 @@ The original stage-2 reference remains pinned until a candidate has real evidenc
 
 The initial Harbor path problem was fixed, and the participant's Terminal then completed the first 4B engineering evaluation. It scored zero and produced no usable exported files. The runner raised on the artifact-export failure before recording the complete measurement in `study.json`, so that manifest still lists zero completed jobs; the saved `results.json` proves one measured failure. Three configurations remain unrun.
 
-The entire `/tmp/axis-ple-current-20261130` directory is now absent, including the kit Python, Harbor and local gate configuration. The launch command therefore cannot start. Restore the runtime in a persistent location and resolve study accounting before another paired run. Docker and localhost access from this Work task remain restricted. The paired comparison, full 29-task comparison, repeated budget study and sponsored-model check remain incomplete.
+The entire `/tmp/axis-ple-current-20261130` directory is now absent, including the kit Python, Harbor and local gate configuration. The launch command therefore cannot start. Study accounting is now corrected and tested. Restore the runtime in a persistent location before another paired run. Docker and localhost access from this Work task remain restricted. The paired comparison, full 29-task comparison, repeated budget study and sponsored-model check remain incomplete.
 
 The older `QUALIFICATION*`, `pilot-metadata.json` and budget-repair documents are historical records. They do not certify this candidate.
 

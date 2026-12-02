@@ -4,7 +4,7 @@
 **Commit:** `21bd64d0c3a8682c401755782d7f326dd1f31b17`  
 **Stage 2 model:** `google-cloud/claude-opus-5-5`
 
-The clearest result from my AXIS experiments was a file that had not changed. After thousands of tokens of planning and review, the agent still had the same 1,098-byte starter IFC model. All three measured trials scored **0.000**.
+The clearest result from my AXIS experiments was a file that had not changed. After thousands of tokens of planning and review, the agent still had the same 1,098-byte starter IFC model. The three initial measured trials scored **0.000**. A later pilot also scored **0.000**.
 
 That changed how I looked at the problem. I had expected execution checkpoints and a fresh reviewer to help the agent finish its work. In these trials, they did not get it to construct the model.
 
@@ -28,7 +28,7 @@ Trial 005 left the starter IFC unchanged. Trial 006 exposed a bug in the harness
 
 I removed the ledger dependency for 007. The run made 38 task-tool calls: 21 executions and 17 reads. There was no write-file call, although executions could still have written files. The stronger evidence was the captured output: the starter was unchanged, and the grader reported `file:no_buildings`. The review stayed unknown; it never established success.
 
-I then traced where the effort went. The site data was read six times, the IFC contract five times and the example IFC three times. Review consumed 39,358 tokens, or 43.3% of the total. The worker started without the planner's file observations. I built an [experimental handoff](https://github.com/S-h-u-b-h-1/ple-pi-opus-baseline/tree/experiment/axis-evidence-handoff-20261201) that passes bounded source excerpts to the worker while keeping the reviewer independent. Its software suite has 106 passes and two socket-dependent skips. Its effect on engineering scores is unmeasured, so it is not the submitted harness.
+I then traced where the effort went. The site data was read six times, the IFC contract five times and the example IFC three times. Review consumed 39,358 tokens, or 43.3% of the total. The worker started without the planner's file observations. I built an [experimental handoff](https://github.com/S-h-u-b-h-1/ple-pi-opus-baseline/tree/experiment/axis-evidence-handoff-20261201) that passes bounded source excerpts to the worker while keeping the reviewer independent. Its software suite now has 126 passes and two socket-dependent skips. Its effect on engineering scores is unmeasured, so it is not the submitted harness.
 
 Qwen also powered the reviewer. The task reward came from file checks, without paid LLM judging. Earlier runs that failed in infrastructure are excluded from the table because they were not measured agent trials.
 
@@ -57,7 +57,11 @@ Figure 1 shows both systems. The linked submission is the original Pi harness, w
 
 The requested 29-task, two-model AXIS comparison is still missing. My local Qwen trials and the reference Opus run differ in both harness and task coverage, so comparing their scores would not isolate the model.
 
-The next study is prepared: 29 tasks × two local models (`qwen3.5:4b` and `qwen3.5:9b`) × handoff enabled or disabled, for 116 runs. All four configurations pass schema validation. They have matched budgets and prompts; no runs have completed. Both models belong to the same family, which limits the comparison.
+The full study remains planned: 29 tasks × two local models (`qwen3.5:4b` and `qwen3.5:9b`) × handoff enabled or disabled, for 116 runs. Both models belong to the same family, which limits the comparison.
+
+Before that sweep, I started a four-configuration pilot. The first run, Qwen 4B with handoff disabled, completed on 1 December at 22:42 IST and scored **0.000** on `data-center-site-model`. It used 35 model requests, 214,389 input-plus-output tokens and 664 seconds of agent time. The captured 1,098-byte IFC was byte-for-byte identical to the starter; the grader reported `file:no_buildings`. Export produced no usable engineering deliverable. The runner stopped at that export failure, leaving the other three configurations unrun. This is one measured failure, not a completed paired comparison or a measurement of handoff benefit.
+
+The pilot used a larger budget than trials 005–007: 40 model calls, 240,000 accounted tokens, 4,096 output tokens per call and one repair. I do not combine its runtime with those earlier comparisons. The study runner now preserves completed zero-score evaluations separately from export failures; an offline replay of the saved pilot verifies that correction. The temporary evaluation environment is still missing and must be restored in a persistent project directory before another run. The [dated progress record](https://github.com/S-h-u-b-h-1/ple-pi-opus-baseline/blob/experiment/axis-evidence-handoff-20261201/docs/PROGRESS_2026-12-02.md) preserves the result and source hashes.
 
 The organizers' public dev benchmark gives useful context. These are **their results**, averaged over three runs per pair:
 
