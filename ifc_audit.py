@@ -171,6 +171,7 @@ def inspect_ifc(data):
         _entity(entities, site_placement, "IFCLOCALPLACEMENT")
     details = []
     for ref in buildings:
+        geometry_warnings = []
         row = _entity(entities, ref, "IFCBUILDING")
         building_placement = row[5]
         placement_parent = None
@@ -210,6 +211,13 @@ def inspect_ifc(data):
             if any(i < 1 or i > len(points) for i in indices):
                 raise IFCInspectionError("profile segment index is out of bounds")
             points = [points[i - 1] for i in indices]
+            if (len(points) >= 5 and indices[-1] == indices[0] and
+                    points[-1] == points[-2]):
+                # Some published worked files repeat the closing index after
+                # already duplicating the first coordinate. Do not pretend
+                # this redundant zero edge is clean geometry.
+                points.pop()
+                geometry_warnings.append("redundant closing index makes a zero-length segment")
         if any(a == b for a, b in zip(points, points[1:])):
             raise IFCInspectionError("profile has a zero-length edge")
         area = _polygon(points)
@@ -232,6 +240,7 @@ def inspect_ifc(data):
         details.append({"name": _string(row[2]), "area_m2": area, "base_z_m": z,
                         "top_z_m": z + depth, "storey_count": len(storeys),
                         "storey_elevations_m": sorted(storeys), "psets": psets,
+                        "geometry_warnings": geometry_warnings,
                         "placement_parent_is_site": placement_parent == site_placement and
                         site_placement != "$"})
     return {"project_count": len(projects), "site_count": len(sites),

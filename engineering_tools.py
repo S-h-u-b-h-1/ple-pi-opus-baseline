@@ -389,6 +389,8 @@ class ToolRouter:
                            "buildings": [{key: b[key] for key in
                                           ("name", "area_m2", "base_z_m", "top_z_m", "storey_count")}
                                          for b in audited["buildings"]],
+                           "geometry_warnings": {b["name"]: b["geometry_warnings"]
+                                                 for b in audited["buildings"] if b["geometry_warnings"]},
                            "site_psets": {name: list(props) for name, props in audited["site_psets"].items()},
                            "scope": audited["scope"]}
                 return json.dumps({"path": path, "written_bytes": size,
