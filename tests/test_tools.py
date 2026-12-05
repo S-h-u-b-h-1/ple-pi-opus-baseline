@@ -102,6 +102,36 @@ class ArtifactTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("incompatible dimensions", await self.router.execute(
             "unit_calculate", arguments, "verifier"))
 
+    async def test_ifc_writer_creates_native_solids_and_rejects_bad_geometry(self):
+        layout = {"project_name": "Synthetic site", "site_name": "Synthetic parcel",
+                  "buildings": [
+                      {"name": "HALL_A", "polygon": [[0, 0], [40, 0], [40, 25], [0, 25]],
+                       "height_m": 9, "storey_elevations_m": [0, 4.5],
+                       "psets": {"Layout": {"Id": "HALL_A", "GrossFloorAreaM2": 2000}}},
+                      {"name": "BASIN", "polygon": [[45, 0], [55, 0], [55, 10], [45, 10]],
+                       "height_m": 0, "base_z_m": -0.3, "psets": {"Layout": {"Id": "BASIN"}}}],
+                  "site_psets": {"Networks": {"json": {"networks": [], "graph": {"nodes": ["HALL_A", "BASIN"], "edges": []}}}}}
+        result = json.loads(await self.router.execute(
+            "write_ifc", {"path": "model.ifc", "layout": layout}, "worker"))
+        self.assertEqual(result["geometry_preflight"]["building_count"], 2)
+        audit = result["serialized_audit"]
+        self.assertEqual(audit["building_count"], 2)
+        self.assertEqual(audit["buildings"][0]["area_m2"], 1000)
+        self.assertEqual(audit["buildings"][0]["storey_count"], 2)
+        self.assertTrue(audit["relationships_ok"])
+        self.assertTrue(audit["placements_linked"])
+        self.assertIn("Networks", audit["site_psets"])
+        file_check = (await self.router.check_artifacts(["model.ifc"]))["files"][0]
+        self.assertTrue(file_check["ok"])
+        self.assertEqual(file_check["ifc_inventory"]["buildings"], 2)
+        self.assertEqual(file_check["ifc_inventory"]["selected_geometry_entities"], 2)
+        self.assertIn("IFCRELAGGREGATES", (self.root / "model.ifc").read_text())
+        self.assertIn("IFCINDEXEDPOLYCURVE", (self.root / "model.ifc").read_text())
+        self.assertNotIn("IFCLINEINDEX", (self.root / "model.ifc").read_text())
+        layout["buildings"][0]["polygon"] = [[0, 0], [4, 4], [0, 4], [4, 0]]
+        error = await self.router.execute("write_ifc", {"path": "model.ifc", "layout": layout}, "worker")
+        self.assertIn("IFCError", error)
+
     async def test_path_cannot_inject_shell_code(self):
         name = "report'; $(touch INJECTED); echo '.json"
         (self.root / name).write_text('{"value":1}')

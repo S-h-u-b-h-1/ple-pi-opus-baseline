@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import shlex
 import struct
 from typing import Any
 
 import taskbridge
+from ifc_audit import inspect_ifc
+from ifc_writer import render_ifc
 from unit_math import calculate
 
 MAX_RESULT_CHARS = 24000
@@ -248,6 +251,8 @@ TOOL_DEFINITIONS = {
     "read_image": _definition("read_image", "Read a PNG, JPEG or WebP image (at most 5 MiB) for visual inspection of drawings. Render a specific PDF page to an image using existing task tools first. Images are sent to the model, not logged.", {"path": {"type": "string"}}, ["path"]),
     "write_file": _definition("write_file", "Write UTF-8 text in the task container, creating parents.", {"path": {"type": "string"}, "content": {"type": "string"}}, ["path", "content"]),
     "check_artifacts": _definition("check_artifacts", "Check up to 32 deliverable files for existence, basic format integrity and SHA256. IFC also reports a lexical entity inventory and missing-geometry warnings; inspect these against the task with an IFC reader. PDF/IFC acceptance checks are signatures only and do not establish engineering correctness.", {"paths": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_PATHS}}, ["paths"]),
+    "write_ifc": _definition("write_ifc", "Construct a native IFC4 STEP site model from source-derived geometry. Supply each building's name, polygon [[x,y],...], height_m, optional base_z_m/storey_elevations_m and psets; site_psets can carry network JSON. This checks simple footprint geometry and GFA declarations, but does not select a feasible layout or prove IFC tessellation. Use a real IFC reader and task constraints to review the result.", {"path": {"type": "string"}, "layout": {"type": "object"}}, ["path", "layout"]),
+    "inspect_ifc": _definition("inspect_ifc", "Independently parse an IFC4 STEP site's project/site/building relationships, extruded footprint area, base and top elevations, storeys and property sets. This subset audit is not an IFC tessellation or engineering feasibility verdict.", {"path": {"type": "string"}}, ["path"]),
     "unit_calculate": _definition("unit_calculate", "Evaluate bounded arithmetic and convert SI/imperial units with dimensional checks. Supply each variable as {value,unit,source}; formula choice and input truth still require independent review. Example: force / area with force=10 kN, area=2 m^2, output_unit=kPa gives 5.", {"expression": {"type": "string"}, "quantities": {"type": "object"}, "output_unit": {"type": "string"}}, ["expression", "quantities", "output_unit"]),
     "list_mcp_tools": _definition("list_mcp_tools", "Discover task MCP tools. Returns at most 10 schemas and a next offset. Empty server lists available task servers.", {"server": {"type": "string"}, "query": {"type": "string"}, "offset": {"type": "integer", "minimum": 0}}, ["server"]),
     "call_mcp_tool": _definition("call_mcp_tool", "Call an exactly named tool discovered on a task-provided MCP server. Never call an invented tool.", {"server": {"type": "string"}, "name": {"type": "string"}, "arguments": {"type": "object"}}, ["server", "name", "arguments"]),
@@ -279,9 +284,9 @@ class ToolRouter:
                 self.server_urls[name] = url
 
     def definitions(self, role: str) -> list[dict]:
-        names = ["bash", "read_file", "read_image", "check_artifacts", "unit_calculate", "list_mcp_tools"]
+        names = ["bash", "read_file", "read_image", "check_artifacts", "inspect_ifc", "unit_calculate", "list_mcp_tools"]
         if role in ("worker", "repair"):
-            names.extend(["write_file", "call_mcp_tool"])
+            names.extend(["write_file", "write_ifc", "call_mcp_tool"])
         elif role not in ("planner", "verifier"):
             raise ValueError("unknown tool role")
         return [TOOL_DEFINITIONS[name] for name in names]
@@ -369,8 +374,34 @@ class ToolRouter:
                     raise ValueError("path and content must be text")
                 size = await self.session.write_file(path, content)
                 return json.dumps({"written_bytes": size, "path": path})
+            if name == "write_ifc":
+                path = args.get("path")
+                if not isinstance(path, str) or not path.lower().endswith(".ifc") or len(path) > 4096:
+                    raise ValueError("path must be a bounded IFC filename")
+                content, summary = render_ifc(args.get("layout"))
+                size = await self.session.write_file(path, content)
+                audited = inspect_ifc(await self.session.read_file(path))
+                compact = {"project_count": audited["project_count"],
+                           "site_count": audited["site_count"],
+                           "building_count": audited["building_count"],
+                           "relationships_ok": audited["relationships_ok"],
+                           "placements_linked": audited["placements_linked"],
+                           "buildings": [{key: b[key] for key in
+                                          ("name", "area_m2", "base_z_m", "top_z_m", "storey_count")}
+                                         for b in audited["buildings"]],
+                           "site_psets": {name: list(props) for name, props in audited["site_psets"].items()},
+                           "scope": audited["scope"]}
+                return json.dumps({"path": path, "written_bytes": size,
+                                   "sha256": hashlib.sha256(content.encode()).hexdigest(),
+                                   "geometry_preflight": summary,
+                                   "serialized_audit": compact})
             if name == "check_artifacts":
                 return json.dumps(await self.check_artifacts(args.get("paths")), ensure_ascii=False)
+            if name == "inspect_ifc":
+                path = args.get("path")
+                if not isinstance(path, str) or not path.lower().endswith(".ifc") or len(path) > 4096:
+                    raise ValueError("path must be a bounded IFC filename")
+                return _clip(json.dumps(inspect_ifc(await self.session.read_file(path)), ensure_ascii=False))
             if name == "unit_calculate":
                 return json.dumps(calculate(args.get("expression"), args.get("quantities"),
                                             args.get("output_unit")), allow_nan=False)

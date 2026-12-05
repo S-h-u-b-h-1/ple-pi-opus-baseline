@@ -77,7 +77,11 @@ class SchemaTests(unittest.TestCase):
                        "Save /filesystem/output/submission.zip.")
         self.assertEqual(explicit_outputs(instruction),
                          ["/app/output/model.ifc", "/filesystem/output/submission.zip"])
-        self.assertIn("spatial entities", playbook(instruction))
+        self.assertIn("complete first native model", playbook(instruction))
+        relative = ("Read source agent_view.json and starter submission/model.ifc. "
+                    "Expected output: submit submission/model.ifc as a complete IFC4 site.")
+        self.assertEqual(explicit_outputs(relative, "/app/files/project"),
+                         ["/app/files/project/submission/model.ifc"])
 
     def test_entry_enables_execution_guard(self):
         from unittest.mock import patch

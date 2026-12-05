@@ -55,7 +55,7 @@ before finishing. Return a concise summary of delivered paths, key results, sour
 limitations and unresolved requirements; never claim verification that did not run."""
 
 PLAYBOOKS = {
-    "ifc": "Site/IFC: read the project IFC contract and site inputs; produce actual spatial entities, placements and geometry. Reopen with an available IFC reader and verify required building, storey and site objects. A valid STEP header alone is insufficient.",
+    "ifc": "Site/IFC: read the project IFC contract and site inputs once. Plan footprints, heights, storeys, property sets and networks from evidence. Use write_ifc to construct a complete first native model early, then reopen it with inspect_ifc and check_artifacts. Verify geometry, relationships, placement and site constraints independently; repair the real file. The subset audit is not a tessellation or feasibility verdict. A valid STEP header alone is insufficient.",
     "routing": "Executable routing: identify the documented callable interface and coordinate frame. Build a real algorithm, run it on a small source-derived case, and check path continuity, clearance and endpoint constraints.",
     "package": "Submission ZIP: identify every required internal filename and native format from the task, create them, then reopen the ZIP and validate each member and its substantive content.",
     "electrical": "Electrical: record voltage, phase, loading and code edition with source locations. Check current, conductor ampacity, voltage drop, protection and fault constraints where applicable using unit-aware calculations.",
@@ -87,18 +87,23 @@ def playbook(instruction: str) -> str:
 
 
 OUTPUT_PATH = re.compile(r"(?<![\w/])/(?:app|filesystem)/(?:[\w.-]+/)*[\w.-]+\.(?:pdf|docx|xlsx|zip|ifc|py|csv|json|md|txt|dwg|dxf)\b", re.I)
+RELATIVE_OUTPUT_PATH = re.compile(r"(?<![\w/])(?:submission|output|deliverables)/[\w./-]+\.(?:pdf|docx|xlsx|zip|ifc|py|csv|json|md|txt|dwg|dxf)\b", re.I)
 
 
-def explicit_outputs(instruction: str) -> list[str]:
+def explicit_outputs(instruction: str, workdir: str = "/app") -> list[str]:
     """Only enforce paths the task explicitly labels as outputs, not source references."""
     selected = []
-    for match in OUTPUT_PATH.finditer(instruction):
+    candidates = list(OUTPUT_PATH.finditer(instruction)) + list(RELATIVE_OUTPUT_PATH.finditer(instruction))
+    for match in sorted(candidates, key=lambda m: m.start()):
+        if any(match.start() >= p.start() and match.end() <= p.end() for p in OUTPUT_PATH.finditer(instruction)) and not match.group().startswith("/"):
+            continue
         context = re.split(r"[.;\n]", instruction[max(0, match.start() - 120):match.start()])[-1]
-        targets = list(re.finditer(r"\b(?:write|save|produce|create|deliver|submit|output|submission)\b",
+        targets = list(re.finditer(r"\b(?:write|save|produce|create|deliver|deliverable|submit|output|submission)\b",
                                   context, re.I))
         sources = list(re.finditer(r"\b(?:read|source|input|starter|reference|existing)\b", context, re.I))
         if targets and (not sources or targets[-1].start() > sources[-1].start()):
-            selected.append(match.group().rstrip(".,;:"))
+            path = match.group().rstrip(".,;:")
+            selected.append(posixpath.normpath(posixpath.join(workdir, path)))
     return list(dict.fromkeys(selected))
 
 VERIFIER = """Independently review the task outputs in {workdir}. Do not modify files.
@@ -626,8 +631,9 @@ class Harness:
         plan = await self.step("planner", self.conversation("planner", plan_input),
                                total * .90, plan_ceiling)
         self.ledger = parse_ledger(plan)
-        for path in explicit_outputs(self.session.instruction):
-            if path not in self.ledger.paths:
+        claimed = {posixpath.normpath(posixpath.join(self.session.workdir, p)) for p in self.ledger.paths}
+        for path in explicit_outputs(self.session.instruction, self.session.workdir):
+            if path not in claimed:
                 self.ledger.requirements.append(Requirement(
                     "explicit-output-" + str(len(self.ledger.requirements) + 1), path,
                     posixpath.splitext(path)[1].lstrip("."),
