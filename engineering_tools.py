@@ -11,6 +11,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import posixpath
 import shlex
 import struct
 from typing import Any
@@ -250,6 +251,7 @@ TOOL_DEFINITIONS = {
     "read_file": _definition("read_file", "Read a UTF-8 text file in the task container; use bash for binary inspection.", {"path": {"type": "string"}}, ["path"]),
     "read_image": _definition("read_image", "Read a PNG, JPEG or WebP image (at most 5 MiB) for visual inspection of drawings. Render a specific PDF page to an image using existing task tools first. Images are sent to the model, not logged.", {"path": {"type": "string"}}, ["path"]),
     "write_file": _definition("write_file", "Write UTF-8 text in the task container, creating parents.", {"path": {"type": "string"}, "content": {"type": "string"}}, ["path", "content"]),
+    "run_script": _definition("run_script", "Execute a generated Python or shell script in the task container, inspect its exit code, then reread and validate the exact expected outputs. Existing files must change. On failure, preserve any valid partial files and repair the observed error.", {"path": {"type": "string"}, "expected_outputs": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_PATHS}, "args": {"type": "array", "items": {"type": "string"}, "maxItems": 16}}, ["path", "expected_outputs"]),
     "check_artifacts": _definition("check_artifacts", "Check up to 32 deliverable files for existence, basic format integrity and SHA256. IFC also reports a lexical entity inventory and missing-geometry warnings; inspect these against the task with an IFC reader. PDF/IFC acceptance checks are signatures only and do not establish engineering correctness.", {"paths": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_PATHS}}, ["paths"]),
     "write_ifc": _definition("write_ifc", "Construct a native IFC4 STEP site model from source-derived geometry. Supply each building's name, polygon [[x,y],...], height_m, optional base_z_m/storey_elevations_m and psets; site_psets can carry network JSON. This checks simple footprint geometry and GFA declarations, but does not select a feasible layout or prove IFC tessellation. Use a real IFC reader and task constraints to review the result.", {"path": {"type": "string"}, "layout": {"type": "object"}}, ["path", "layout"]),
     "inspect_ifc": _definition("inspect_ifc", "Independently parse an IFC4 STEP site's project/site/building relationships, extruded footprint area, base and top elevations, storeys and property sets. This subset audit is not an IFC tessellation or engineering feasibility verdict.", {"path": {"type": "string"}}, ["path"]),
@@ -286,7 +288,7 @@ class ToolRouter:
     def definitions(self, role: str) -> list[dict]:
         names = ["bash", "read_file", "read_image", "check_artifacts", "inspect_ifc", "unit_calculate", "list_mcp_tools"]
         if role in ("worker", "repair"):
-            names.extend(["write_file", "write_ifc", "call_mcp_tool"])
+            names.extend(["write_file", "run_script", "write_ifc", "call_mcp_tool"])
         elif role not in ("planner", "verifier"):
             raise ValueError("unknown tool role")
         return [TOOL_DEFINITIONS[name] for name in names]
@@ -374,6 +376,49 @@ class ToolRouter:
                     raise ValueError("path and content must be text")
                 size = await self.session.write_file(path, content)
                 return json.dumps({"written_bytes": size, "path": path})
+            if name == "run_script":
+                path, outputs, argv = args.get("path"), args.get("expected_outputs"), args.get("args", [])
+                if (not isinstance(path, str) or not path or len(path) > 4096 or "\x00" in path
+                        or posixpath.splitext(path)[1].lower() not in (".py", ".sh")):
+                    raise ValueError("script path must end in .py or .sh")
+                if (not isinstance(outputs, list) or not 1 <= len(outputs) <= MAX_PATHS
+                        or any(not isinstance(p, str) or not p or len(p) > 4096 or "\x00" in p for p in outputs)):
+                    raise ValueError("expected_outputs must contain 1 to 32 file paths")
+                if (not isinstance(argv, list) or len(argv) > 16 or
+                        any(not isinstance(a, str) or len(a) > 4096 or "\x00" in a for a in argv)):
+                    raise ValueError("args must be bounded strings")
+                root = self.session.workdir
+                script = posixpath.normpath(posixpath.join(root, path))
+                targets = [posixpath.normpath(posixpath.join(root, p)) for p in outputs]
+                if len(set(targets)) != len(targets):
+                    raise ValueError("expected output paths must be distinct")
+                source = await self.check_artifacts([script])
+                if not source.get("ok"):
+                    return json.dumps({"ok": False, "script": script,
+                                       "error": "script missing or has invalid basic format", "source": source})
+                before = await self.check_artifacts(targets)
+                command = ("python3" if script.endswith(".py") else "sh") + " " + shlex.quote(script)
+                if argv:
+                    command += " " + " ".join(shlex.quote(a) for a in argv)
+                execution = await self.session.exec(command, timeout_sec=120)
+                after = await self.check_artifacts(targets)
+                prior = {r["path"]: r.get("sha256") for r in before.get("files", [])}
+                files = [{"path": r["path"], "exists": r.get("exists"),
+                          "format_ok": r.get("format_ok"), "sha256": r.get("sha256"),
+                          "changed": bool(r.get("sha256") and r["sha256"] != prior.get(r["path"])),
+                          "errors": r.get("errors", [])}
+                         for r in after.get("files", [])]
+                succeeded = (execution.get("exit_code") == 0 and
+                             not execution.get("timed_out") and not execution.get("truncated") and
+                             after.get("ok") and len(files) == len(targets) and
+                             all(r["changed"] for r in files))
+                return json.dumps({"ok": bool(succeeded), "script": script,
+                                   "exit_code": execution.get("exit_code"),
+                                   "timed_out": execution.get("timed_out", False),
+                                   "output": str(execution.get("output", ""))[:2000],
+                                   "artifacts": files,
+                                   "error": None if succeeded else
+                                   "Script failed, output check failed, or an expected file is unchanged; inspect and repair only the failed part."})
             if name == "write_ifc":
                 path = args.get("path")
                 if not isinstance(path, str) or not path.lower().endswith(".ifc") or len(path) > 4096:

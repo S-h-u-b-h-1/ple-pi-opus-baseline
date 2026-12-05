@@ -329,6 +329,12 @@ def inspection_succeeded(name, result):
                     and not data.get("timed_out") and not data.get("truncated")
                     and isinstance(data.get("output"), str) and bool(data["output"].strip()))
         return not data.get("isError") and bool(data.get("content") or data.get("structuredContent"))
+    if name == "run_script":
+        try:
+            data = json.loads(result)
+        except (ValueError, TypeError):
+            return False
+        return isinstance(data, dict) and data.get("ok") is True
     return False
 
 
@@ -398,7 +404,8 @@ class Harness:
             if role == "planner":
                 prompt += "\nKeep JSON compact: group criteria by deliverable; fewer than 900 output tokens. Never replace the requirements schema with a proposed design."
             elif role == "worker":
-                prompt += ("\nExecution checkpoint: after inspecting the contract and essential inputs, use write_file or bash to create a computational script and a first native deliverable. "
+                prompt += ("\nExecution checkpoint: after inspecting the contract and essential inputs, create a first native deliverable. "
+                           "When you write a computational .py or .sh script, call run_script with every expected output path; examine the exit code and reread the produced files. "
                            "Do this before spending repeated calls rereading the same inputs. A proposed design in the final response does not create a file. "
                            "Use task-documented validation or oracle interfaces within their stated budgets; do not inspect hidden grader implementations. "
                            "Use only dependencies actually available in the task; if a library is missing, use an available format-writing method or report the limitation. "
