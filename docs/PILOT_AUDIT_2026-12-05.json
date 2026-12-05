@@ -1,0 +1,458 @@
+{
+  "model": "openai-compatible/qwen3.5:4b",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_revision_match": false,
+  "measured_tasks": 1,
+  "expected_tasks": 29,
+  "complete_dev_score": null,
+  "tasks_with_expected_artifact": 0,
+  "tasks": [
+    {
+      "id": "data-hall-mep-routing",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "fire-test-validation-memo",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "data-hall-mep-routing-offset",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "eor-review-corrections",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "foundation-strategy",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "landscape-sheet-revision",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "data-center-site-model",
+      "measured": true,
+      "score": 0.0,
+      "seconds": 664,
+      "tokens": {
+        "input": 201029,
+        "cache": 94085,
+        "output": 13360
+      },
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {
+        "hard_gate_pass": false,
+        "gate_errors": [
+          "file:no_buildings"
+        ],
+        "verdict": "EXTRACTION_FAILED",
+        "rubric_items": null
+      }
+    },
+    {
+      "id": "engineers-estimate-check",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "footing-settlement-verification",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "solar-supplemental-review",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "solar-witness-test-package",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "frame-extension-method",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "fire-solve-convergence",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "les-mesh-resolution",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "mv-conveyance-study",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "data-hall-device-takeoff",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "division-26-specifications",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "heat-rejection-life-cycle-cost",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "cooling-water-flush-plan",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "wind-diaphragm-shear",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "seismic-diaphragm-shear",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "roof-deck-design",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "fill-compaction-acceptance",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "shoring-design-verification",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "emergency-spillway-check",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "pre-application-capacity-response",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "permission-to-operate-memo",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "backfeed-energization-reply",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    },
+    {
+      "id": "lv-cable-sizing",
+      "measured": false,
+      "score": null,
+      "seconds": null,
+      "tokens": null,
+      "artifacts": {
+        "files": 0,
+        "nonempty_files": 0,
+        "bytes": 0,
+        "expected_path_present": false,
+        "matched_paths": []
+      },
+      "grader": {}
+    }
+  ],
+  "note": "File presence is not engineering correctness. Missing rubric details remain null."
+}

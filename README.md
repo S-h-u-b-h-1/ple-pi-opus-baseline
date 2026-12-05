@@ -1,8 +1,14 @@
 # AXIS: planner-to-worker evidence handoff
 
+## Artifact-first candidate — 5 December 2026
+
+This branch now has a **separate sponsored-model entry** (`submission.yaml` runs `serve.py` on `google-cloud/claude-opus-5-5`). The existing Kaggle submission still points to the organizer reference commit, not this candidate. The candidate has not completed an official kit check or a 29-task dev evaluation. See [the recovery and measurement record](docs/RECOVERY_2026-12-05.md). The local Ollama pilots are development evidence only.
+
+New checks reject an unchanged existing deliverable, inventory output directories, reconcile exact output paths in the instruction, and select a discipline-specific review checklist. A bounded `unit_calculate` tool evaluates sourced quantities with dimensional checks; the equation and input values still need independent engineering review. Run the local synthetic suite with `EXECUTION_GUARD=0 python -m unittest discover -s tests -q`; the entry enables the guard in `submission.yaml`. Use `python audit_dev_run.py <kit-run>/results.json --dev-set <kit>/eval/dev_set.yaml --artifacts <entry>/artifacts` to inspect an actual dev run without promoting a partial score to a full result.
+
 An experimental branch for Shubhaang Kataruka's PLE entry. **This branch is not the submitted harness.** The Kaggle entry still points to the unchanged organizer Pi/Opus reference at `21bd64d0c3a8682c401755782d7f326dd1f31b17`.
 
-The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. No new engineering evaluation has run. Software validation: **106 passed, 2 skipped** out of 108 tests. The skips require localhost socket access.
+The candidate is based on the measured AXIS pilot source `d03f7d3b9622c335b3126ab5097cdfd70fb3b9ba`. After the Harbor path fix, the first paired configuration completed one engineering task on 1 December 2026: **0.000 reward in 664 seconds**, with the starter IFC unchanged. The remaining three configurations did not run. On 2 December, the temporary kit and service setup directory was found missing. See the [verified progress record](docs/PROGRESS_2026-12-02.md). Software validation after the accounting fix: **126 passed, 2 skipped** out of 128 tests. A replay of the saved pilot result now records its measured zero separately from the refused artifact export; no new engineering evaluation was run.
 
 ## Why this experiment exists
 
@@ -36,7 +42,9 @@ These are software tests, not PLE scores or official container smoke tests. `TRA
 
 Use Python 3.12 with the kit dependencies installed. The existing official PLE kit, Docker, Harbor, dataset access, Ollama and the authenticated local model gate must work in the execution environment. No permission settings are changed by these scripts.
 
-The two proposed models, `qwen3.5:4b` and `qwen3.5:9b`, already have local model manifests on the development machine. Their availability through the running server remains unverified here. They are from the same family; this satisfies a two-model study only after both runs complete, and does not establish cross-family generalization.
+For the existing Mac setup, [run the prepared pilot](docs/RUN_NEXT.md) with `bash run_local_pilot.sh --start-services`. This explicit option starts missing Ollama and Caddy services for the pilot and stops only services it started. Use `--run` when both already work. The local kit has committed Docker compatibility changes; every new study records the upstream base and changed paths. Uncommitted tracked kit changes are rejected, and the kit must stay fixed between paired jobs.
+
+The local authenticated gate listed both proposed models, `qwen3.5:4b` and `qwen3.5:9b`, during the first launch. The 4B model completed the container smoke and MCP checks; the 9B model has not yet run in this study. They are from the same family; this satisfies a two-model study only after both runs complete, and does not establish cross-family generalization.
 
 The local gate is `http://localhost:8090/v1`. Its credential file must contain only `MODEL_API_KEY`, have mode 600, and remain outside the source and run directories. Existing paid-provider credentials and proxy settings are not inherited. Configure a sufficient model context before the study; the wrapper's conversation limit is 24,000 characters, not a claim about the server's context capacity.
 
@@ -55,7 +63,9 @@ python run_study.py --kit /path/to/ple-kit --work /path/to/new-pilot-run \
 
 The source must be committed and clean. Each job receives a fresh repository. Both variants use identical prompts, budgets and models; only the handoff flag differs. The default is 40 calls, 240,000 accounted tokens, 4,096 output tokens per call, one repair and the existing 25-minute pilot watchdog. Those settings differ from the historical 20-call pilots, so compare the new paired runs with each other.
 
-The runner performs the official technical check, evaluation and artifact export, commits the generated artifacts, then repeats the full technical check. It stops on a failed command, missing technical stage, model mismatch, incomplete grading or changed dataset revision. Old results and existing directories are never overwritten.
+Before model inference, the runner locates Harbor through `HARBOR`, the command path, or the existing installation at `../bin/harbor` relative to the kit. It runs the kit's own version and dependency checks, preserves `HARBOR` for evaluation subprocesses and records the executable and version in the study manifest. The existing Harbor 0.20.0 installation passed this check after the initial path failure.
+
+The runner then performs the official technical check, evaluation and artifact export. It records complete measured results immediately. The official no-usable-artifacts refusal remains a measured result with `artifact_export: refused`, and the paired study continues without committing those artifacts or claiming a postcheck pass. Accepted exports are committed and receive the full technical check. Unexpected command failures, missing technical stages, model mismatches, incomplete grading and changed dataset revisions still stop the study. Old results and existing directories are never overwritten.
 
 A local-model check can pass its executed stages while reporting `unready: own-model`. That is recorded explicitly. It is not a sponsored-model connectivity pass or a claim that the candidate is submission-ready.
 
@@ -72,7 +82,9 @@ The original stage-2 reference remains pinned until a candidate has real evidenc
 
 ## Current blockers
 
-This Work task cannot connect to the local Ollama server: `connect: operation not permitted`. Docker access was also denied. No provider/proxy credentials are present in this task environment. The model checks, full 29-task comparison, repeated budget study and sponsored-model smoke remain incomplete.
+The initial Harbor path problem was fixed, and the participant's Terminal then completed the first 4B engineering evaluation. It scored zero and produced no usable exported files. The runner raised on the artifact-export failure before recording the complete measurement in `study.json`, so that manifest still lists zero completed jobs; the saved `results.json` proves one measured failure. Three configurations remain unrun.
+
+The entire `/tmp/axis-ple-current-20261130` directory is now absent, including the kit Python, Harbor and local gate configuration. The launch command therefore cannot start. Study accounting is now corrected and tested. Restore the runtime in a persistent location before another paired run. Docker and localhost access from this Work task remain restricted. The paired comparison, full 29-task comparison, repeated budget study and sponsored-model check remain incomplete.
 
 The older `QUALIFICATION*`, `pilot-metadata.json` and budget-repair documents are historical records. They do not certify this candidate.
 

@@ -78,6 +78,30 @@ class ArtifactTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(report["ok"])
         self.assertTrue(all(not row["ok"] for row in report["files"]))
 
+    async def test_directory_snapshot_changes_with_deliverable(self):
+        folder = self.root / "outputs"
+        folder.mkdir()
+        (folder / "source.txt").write_text("input")
+        first = (await self.router.check_artifacts(["outputs/"]))["files"][0]
+        self.assertTrue(first["ok"])
+        self.assertEqual(first["validation"], "directory_inventory_only")
+        (folder / "report.txt").write_text("computed result")
+        second = (await self.router.check_artifacts(["outputs/"]))["files"][0]
+        self.assertNotEqual(first["sha256"], second["sha256"])
+        self.assertEqual(second["file_count"], 2)
+
+    async def test_unit_calculation_tool_checks_dimensions(self):
+        arguments = {"expression": "load / area", "quantities": {
+            "load": {"value": 10, "unit": "kN", "source": "loads.csv row 4"},
+            "area": {"value": 2, "unit": "m^2", "source": "plan S2"}},
+            "output_unit": "kPa"}
+        good = json.loads(await self.router.execute("unit_calculate", arguments, "verifier"))
+        self.assertAlmostEqual(good["value"], 5)
+        self.assertEqual(good["sources"]["load"], "loads.csv row 4")
+        arguments["output_unit"] = "m"
+        self.assertIn("incompatible dimensions", await self.router.execute(
+            "unit_calculate", arguments, "verifier"))
+
     async def test_path_cannot_inject_shell_code(self):
         name = "report'; $(touch INJECTED); echo '.json"
         (self.root / name).write_text('{"value":1}')
@@ -102,6 +126,35 @@ class ArtifactTests(unittest.IsolatedAsyncioTestCase):
         report = await self.router.check_artifacts(["good.xlsx", "bad.xlsx"])
         self.assertTrue(report["files"][0]["ok"])
         self.assertFalse(report["files"][1]["ok"])
+
+    async def test_ifc_inventory_exposes_empty_starter_without_claiming_design_failure(self):
+        (self.root/'starter.ifc').write_text("ISO-10303-21;\nHEADER;FILE_SCHEMA(('IFC4'));ENDSEC;\nDATA;\n#1=IFCPROJECT('starter');\nENDSEC;END-ISO-10303-21;")
+        report=await self.router.check_artifacts(['starter.ifc'])
+        row=report['files'][0]
+        self.assertTrue(row['ok'])
+        self.assertEqual(row['validation'],'signature_only')
+        self.assertEqual(row['ifc_inventory']['entity_count'],1)
+        self.assertEqual(row['ifc_inventory']['buildings'],0)
+        self.assertEqual(row['ifc_inventory']['selected_geometry_entities'],0)
+        self.assertTrue(row['warnings'])
+
+    async def test_ifc_inventory_does_not_count_comments_or_quoted_fake_objects(self):
+        (self.root/'model.ifc').write_text("ISO-10303-21;\nHEADER;FILE_SCHEMA(('IFC4'));ENDSEC;\nDATA;\n/* #99=IFCBUILDING(); */\n#1=IFCLABEL('fake #98=IFCBUILDING(); O''Brien /* still a string */');\n#2 = IFCBUILDING($);\n#3=IFCBUILDINGSTOREY($);\n#4=IFCEXTRUDEDAREASOLID($);\nENDSEC;END-ISO-10303-21;")
+        row=(await self.router.check_artifacts(['model.ifc']))['files'][0]
+        self.assertTrue(row['ok'])
+        self.assertEqual(row['ifc_inventory']['entity_count'],4)
+        self.assertEqual(row['ifc_inventory']['buildings'],1)
+        self.assertEqual(row['ifc_inventory']['building_storeys'],1)
+        self.assertEqual(row['ifc_inventory']['selected_geometry_entities'],1)
+        self.assertEqual(row['warnings'],[])
+        self.assertIn('no schema',row['ifc_inventory']['scope'])
+
+    async def test_header_only_ifc_has_explicit_inventory_warning(self):
+        (self.root/'header.ifc').write_text("ISO-10303-21;\nHEADER;FILE_SCHEMA(('IFC4'));ENDSEC;\nEND-ISO-10303-21;")
+        row=(await self.router.check_artifacts(['header.ifc']))['files'][0]
+        self.assertTrue(row['ok'])
+        self.assertEqual(row['ifc_inventory']['entity_count'],0)
+        self.assertIn('starter/header',row['warnings'][0])
 
     async def test_general_submission_zip_and_unsafe_members(self):
         with zipfile.ZipFile(self.root / "submission.zip", "w") as z:

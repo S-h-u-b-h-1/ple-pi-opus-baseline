@@ -4,7 +4,7 @@ import copy
 import json
 import unittest
 
-from harness import Config, Harness, inspection_succeeded, parse_ledger, parse_review, request_allowance, solve, trim_context
+from harness import Config, Harness, explicit_outputs, inspection_succeeded, parse_ledger, parse_review, playbook, request_allowance, solve, trim_context
 
 
 PLAN = json.dumps({"requirements": [{"id": "R1", "path": "/app/out.json", "format": "json",
@@ -72,6 +72,18 @@ class Router:
 
 
 class SchemaTests(unittest.TestCase):
+    def test_exact_outputs_and_task_specific_checks(self):
+        instruction = ("Produce /app/output/model.ifc. Read source /app/files/site.csv. "
+                       "Save /filesystem/output/submission.zip.")
+        self.assertEqual(explicit_outputs(instruction),
+                         ["/app/output/model.ifc", "/filesystem/output/submission.zip"])
+        self.assertIn("spatial entities", playbook(instruction))
+
+    def test_entry_enables_execution_guard(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"EXECUTION_GUARD": "1"}):
+            self.assertTrue(Config.from_env().execution_guard)
+
     def test_valid_ledger_and_review(self):
         ledger = parse_ledger(PLAN)
         self.assertTrue(ledger.valid)
@@ -360,6 +372,14 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(router.batch_sizes, [32, 32, 1])
         self.assertEqual(len(result["files"]), 65)
+
+    async def test_unchanged_starter_fails_artifact_gate(self):
+        h = Harness(Session(), Client([]), Router(), Config(execution_guard=True))
+        h.ledger = parse_ledger(PLAN)
+        h.initial_artifacts = await h.mechanical_check()
+        report = await h.mechanical_check()
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["unchanged_from_start"], ["/app/out.json"])
 
     async def test_application_work_does_not_require_invented_file(self):
         data = json.loads(PLAN)

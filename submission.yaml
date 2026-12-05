@@ -1,12 +1,12 @@
-name: axis-ple-local-pilot
-model_api: openai-compatible/qwen3.5:4b
-model_base_url: https://llm.example.org/v1
+name: axis-ple-engineering
+model_api: google-cloud/claude-opus-5-5
 install: >-
   uv venv --python 3.12 /opt/harness/venv
   && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
-serve: /opt/harness/venv/bin/python {src}/pilot_serve.py
+serve: /opt/harness/venv/bin/python {src}/serve.py
 env:
-  MAX_MODEL_CALLS: "20"
-  MAX_TOTAL_TOKENS: "120000"
-  MAX_OUTPUT_TOKENS: "2048"
+  EXECUTION_GUARD: "1"
+  MAX_MODEL_CALLS: "40"
+  MAX_TOTAL_TOKENS: "240000"
+  MAX_OUTPUT_TOKENS: "4096"
   MAX_REPAIR_ROUNDS: "1"

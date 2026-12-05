@@ -1,0 +1,113 @@
+{
+  "checked_on": "2026-12-02",
+  "study": "paired-pilot-20261201-222525-39109",
+  "source_commit": "eeb0691cdcd2ce5e70dc802b7a6c4aeb0135c30b",
+  "kit_provenance": {
+    "commit": "a78064aa12c4e350595bbee14afee1fb99f1dd81",
+    "upstream_commit": "5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2",
+    "changed_paths": [
+      "COMPATIBILITY_PLATFORM_FIX.md",
+      "compat_tests/test_builder_context.py",
+      "compat_tests/test_compose_selection.py",
+      "compat_tests/test_harbor_platform.py",
+      "compat_tests/test_task_image_platform.py",
+      "eval/run.py",
+      "kit/harbor_docker.py",
+      "kit/stack.py"
+    ]
+  },
+  "configuration": {
+    "id": "qwen3.5-4b-h0-c40-r1",
+    "model": "qwen3.5:4b",
+    "handoff": 0,
+    "calls": 40,
+    "repeat": 1,
+    "entry_commit": "cc99b8089fa7da5f5de49f77fe40ac6a8a2bc76f"
+  },
+  "planned_configurations": 4,
+  "measured_configurations": 1,
+  "unrun_configurations": [
+    "qwen3.5-4b-h1-c40-r1",
+    "qwen3.5-9b-h0-c40-r1",
+    "qwen3.5-9b-h1-c40-r1"
+  ],
+  "study_manifest_recorded_results": 0,
+  "accounting_note": "A complete zero-reward result exists. The launcher stopped on the artifact-export exit code before appending that result to study.json.",
+  "result_file": "paired-pilot-20261201-222525-39109/qwen3.5-4b-h0-c40-r1/evaluation/results.json",
+  "result_sha256": "0a60f016aa09f4230db2544f800d174581307f94583439c5ce6975665e52f66f",
+  "result_modified_ist": "2026-12-01T22:42:18.495307+05:30",
+  "model": "openai-compatible/qwen3.5:4b",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "evaluation_complete": true,
+  "task": {
+    "id": "data-center-site-model",
+    "score": 0.0,
+    "reward": 0.0,
+    "measured": true,
+    "status": "ok",
+    "kind": "ok",
+    "seconds": 664,
+    "trial": "attempt1/jobs/dev/data-center-site-model__tXx4LcS",
+    "tokens": {
+      "input": 201029,
+      "cache": 94085,
+      "output": 13360
+    },
+    "graded_by": "",
+    "artifact": "",
+    "claimed": null
+  },
+  "technical_stages": [
+    {
+      "name": "submission.yaml",
+      "status": "pass"
+    },
+    {
+      "name": "files",
+      "status": "pass"
+    },
+    {
+      "name": "build",
+      "status": "pass"
+    },
+    {
+      "name": "model",
+      "status": "pass"
+    },
+    {
+      "name": "listen",
+      "status": "pass"
+    },
+    {
+      "name": "smoke",
+      "status": "pass"
+    },
+    {
+      "name": "mcp",
+      "status": "pass"
+    },
+    {
+      "name": "artifacts",
+      "status": "warn"
+    }
+  ],
+  "technical_ready": false,
+  "technical_unready": "own-model",
+  "check_sha256": "39a166e667d54f976116306b866c48bfffab25805fd38155d864bc3d9d6e4d71",
+  "grader_verdict": "EXTRACTION_FAILED",
+  "grader_errors": [
+    "file:no_buildings"
+  ],
+  "grader_metrics_sha256": "f5bd3cbb35c469947be45191419ec962c356f276db1e6d3267b631649e84a48e",
+  "ifc_bytes": 1098,
+  "ifc_unchanged": true,
+  "ifc_sha256": "274cc766006495db0cf99e6996d5adfea01b94f5451ae342a21f69bd7fb6000a",
+  "final_message": "No deliverables have been confirmed.\n\nIndependent review: unknown. Completion state: repair stopped: unchanged findings and artifact hashes.\nUnresolved checks:\n- Task: Verifier returned empty or malformed evidence; review is incomplete.\n- Task: Required artifact existence/format checks did not all pass.\nModel requests: 35; accounted tokens: 214389; repairs: 1.",
+  "task_tool_calls": {
+    "read_file": 11,
+    "exec": 34
+  },
+  "runtime_directory_exists": false,
+  "top_100_readiness_proven": false,
+  "new_submission_made_during_check": false
+}

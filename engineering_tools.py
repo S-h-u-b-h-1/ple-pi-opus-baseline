@@ -15,6 +15,7 @@ import struct
 from typing import Any
 
 import taskbridge
+from unit_math import calculate
 
 MAX_RESULT_CHARS = 24000
 MAX_PATHS = 32
@@ -24,7 +25,8 @@ MAX_IMAGE_BYTES = 5 * 1024 * 1024
 # Kept static: model-supplied paths are passed separately as base64 JSON, never
 # interpolated into Python or shell source. -I ignores task-local Python modules.
 ARTIFACT_SCRIPT = r'''
-import ast, base64, csv, hashlib, io, json, os, stat, struct, sys, zipfile
+import ast, base64, csv, hashlib, io, json, os, re, stat, struct, sys, zipfile
+from collections import Counter
 from pathlib import PurePosixPath
 import xml.etree.ElementTree as ET
 
@@ -39,6 +41,33 @@ def xml_check(data):
     if b'<!DOCTYPE' in data.upper() or b'<!ENTITY' in data.upper():
         raise ValueError('XML declarations with DTD/entities are not accepted')
     ET.fromstring(data)
+
+def ifc_inventory(data):
+    # Lexical inventory, not an IFC schema/geometry validator. Ignore quoted
+    # strings and STEP comments so a label cannot masquerade as an entity.
+    text = data.decode('utf-8-sig')
+    code = re.sub(r"'(?:''|[^'])*'|/\*[\s\S]*?\*/", ' ', text)
+    sections = re.findall(r'\bDATA\s*(?:\([^;]*\))?\s*;(.*?)\bENDSEC\s*;', code,
+                          re.IGNORECASE | re.DOTALL)
+    counts = Counter(name.upper() for section in sections for name in
+                     re.findall(r'#\d+\s*=\s*(IFC[A-Z0-9_]+)\s*\(', section, re.IGNORECASE))
+    geometry = ('IFCEXTRUDEDAREASOLID', 'IFCREVOLVEDAREASOLID', 'IFCFACETEDBREP',
+                'IFCADVANCEDBREP', 'IFCTRIANGULATEDFACESET', 'IFCPOLYGONALFACESET',
+                'IFCBOOLEANRESULT', 'IFCBOOLEANCLIPPINGRESULT', 'IFCMAPPEDITEM',
+                'IFCSWEPTDISKSOLID', 'IFCSHELLBASEDSURFACEMODEL', 'IFCFACEBASEDSURFACEMODEL')
+    summary = dict(entity_count=sum(counts.values()),
+                   entity_types=dict(counts.most_common(64)),
+                   entity_types_truncated=len(counts)>64,
+                   buildings=counts['IFCBUILDING'], spaces=counts['IFCSPACE'],
+                   building_storeys=counts['IFCBUILDINGSTOREY'],
+                   selected_geometry_entities=sum(counts[n] for n in geometry),
+                   scope='Lexical STEP entity inventory only; no schema, geometry, units or design validation.')
+    warnings=[]
+    if not summary['entity_count']:
+        warnings.append('No IFC entity assignments found in DATA sections; inspect whether this is only a starter/header.')
+    elif not summary['selected_geometry_entities']:
+        warnings.append('No common solid/surface geometry entities found; inspect the required objects with an IFC reader.')
+    return summary,warnings
 
 def check_format(path, data):
     suffix = os.path.splitext(path)[1].lower()
@@ -128,6 +157,31 @@ def check_format(path, data):
         return 'parsed_tabular'
     return 'nonempty_utf8_only'
 
+def directory_snapshot(path):
+    # Directories are common rubric deliverables; compare their metadata with
+    # the pre-work snapshot. This is inventory, not a format or content check.
+    digest = hashlib.sha256()
+    count = total = 0
+    examples = []
+    for root, dirs, names in os.walk(path, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if not os.path.islink(os.path.join(root, d)) and d != '.git')
+        for name in sorted(names):
+            item = os.path.join(root, name)
+            st = os.lstat(item)
+            if not stat.S_ISREG(st.st_mode):
+                continue
+            count += 1
+            if count > 10000:
+                raise ValueError('directory inventory exceeds 10000 files')
+            relative = os.path.relpath(item, path)
+            digest.update(json.dumps((relative, st.st_size, st.st_mtime_ns)).encode())
+            total += st.st_size
+            if len(examples) < 20:
+                examples.append(relative)
+    if not count or not total:
+        raise ValueError('directory has no nonempty files')
+    return dict(file_count=count, size=total, sha256=digest.hexdigest(), examples=examples)
+
 for path in paths:
     row = dict(path=path, exists=False, size=0, sha256=None, format_ok=False,
                ok=False, errors=[], error=None, validation='not_checked')
@@ -136,6 +190,12 @@ for path in paths:
         st = os.lstat(path)
         row['exists'] = True
         row['size'] = st.st_size
+        if stat.S_ISDIR(st.st_mode):
+            row.update(directory_snapshot(path))
+            row['validation'] = 'directory_inventory_only'
+            row['format_ok'] = row['ok'] = True
+            files.append(row)
+            continue
         if not stat.S_ISREG(st.st_mode):
             raise ValueError('not a regular file; symbolic links are rejected')
         if st.st_size <= 0:
@@ -158,6 +218,8 @@ for path in paths:
             raise ValueError('file changed during validation')
         row['sha256'] = hashlib.sha256(data).hexdigest()
         row['validation'] = check_format(path, data)
+        if os.path.splitext(path)[1].lower()=='.ifc':
+            row['ifc_inventory'],row['warnings']=ifc_inventory(data)
         row['format_ok'] = row['ok'] = True
     except (OSError, ValueError, UnicodeError, zipfile.BadZipFile, ET.ParseError, csv.Error, RuntimeError, SyntaxError) as exc:
         # Paths are already an explicit field; OS exception strings may contain
@@ -185,7 +247,8 @@ TOOL_DEFINITIONS = {
     "read_file": _definition("read_file", "Read a UTF-8 text file in the task container; use bash for binary inspection.", {"path": {"type": "string"}}, ["path"]),
     "read_image": _definition("read_image", "Read a PNG, JPEG or WebP image (at most 5 MiB) for visual inspection of drawings. Render a specific PDF page to an image using existing task tools first. Images are sent to the model, not logged.", {"path": {"type": "string"}}, ["path"]),
     "write_file": _definition("write_file", "Write UTF-8 text in the task container, creating parents.", {"path": {"type": "string"}, "content": {"type": "string"}}, ["path", "content"]),
-    "check_artifacts": _definition("check_artifacts", "Check up to 32 deliverable files for existence, basic format integrity and SHA256. Does not establish engineering correctness. PDF/IFC checks are signatures only.", {"paths": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_PATHS}}, ["paths"]),
+    "check_artifacts": _definition("check_artifacts", "Check up to 32 deliverable files for existence, basic format integrity and SHA256. IFC also reports a lexical entity inventory and missing-geometry warnings; inspect these against the task with an IFC reader. PDF/IFC acceptance checks are signatures only and do not establish engineering correctness.", {"paths": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_PATHS}}, ["paths"]),
+    "unit_calculate": _definition("unit_calculate", "Evaluate bounded arithmetic and convert SI/imperial units with dimensional checks. Supply each variable as {value,unit,source}; formula choice and input truth still require independent review. Example: force / area with force=10 kN, area=2 m^2, output_unit=kPa gives 5.", {"expression": {"type": "string"}, "quantities": {"type": "object"}, "output_unit": {"type": "string"}}, ["expression", "quantities", "output_unit"]),
     "list_mcp_tools": _definition("list_mcp_tools", "Discover task MCP tools. Returns at most 10 schemas and a next offset. Empty server lists available task servers.", {"server": {"type": "string"}, "query": {"type": "string"}, "offset": {"type": "integer", "minimum": 0}}, ["server"]),
     "call_mcp_tool": _definition("call_mcp_tool", "Call an exactly named tool discovered on a task-provided MCP server. Never call an invented tool.", {"server": {"type": "string"}, "name": {"type": "string"}, "arguments": {"type": "object"}}, ["server", "name", "arguments"]),
 }
@@ -216,7 +279,7 @@ class ToolRouter:
                 self.server_urls[name] = url
 
     def definitions(self, role: str) -> list[dict]:
-        names = ["bash", "read_file", "read_image", "check_artifacts", "list_mcp_tools"]
+        names = ["bash", "read_file", "read_image", "check_artifacts", "unit_calculate", "list_mcp_tools"]
         if role in ("worker", "repair"):
             names.extend(["write_file", "call_mcp_tool"])
         elif role not in ("planner", "verifier"):
@@ -308,6 +371,9 @@ class ToolRouter:
                 return json.dumps({"written_bytes": size, "path": path})
             if name == "check_artifacts":
                 return json.dumps(await self.check_artifacts(args.get("paths")), ensure_ascii=False)
+            if name == "unit_calculate":
+                return json.dumps(calculate(args.get("expression"), args.get("quantities"),
+                                            args.get("output_unit")), allow_nan=False)
             server = args.get("server")
             if not isinstance(server, str):
                 raise ValueError("server must be text")

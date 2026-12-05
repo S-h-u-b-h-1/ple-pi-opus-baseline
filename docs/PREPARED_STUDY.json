@@ -1,0 +1,73 @@
+{
+  "source_commit": "69dead2dc9fbdf0eddf417cd5fed0f87400e583a",
+  "kit_commit": "a78064aa12c4e350595bbee14afee1fb99f1dd81",
+  "tasks": [
+    "data-hall-mep-routing",
+    "fire-test-validation-memo",
+    "data-hall-mep-routing-offset",
+    "eor-review-corrections",
+    "foundation-strategy",
+    "landscape-sheet-revision",
+    "data-center-site-model",
+    "engineers-estimate-check",
+    "footing-settlement-verification",
+    "solar-supplemental-review",
+    "solar-witness-test-package",
+    "frame-extension-method",
+    "fire-solve-convergence",
+    "les-mesh-resolution",
+    "mv-conveyance-study",
+    "data-hall-device-takeoff",
+    "division-26-specifications",
+    "heat-rejection-life-cycle-cost",
+    "cooling-water-flush-plan",
+    "wind-diaphragm-shear",
+    "seismic-diaphragm-shear",
+    "roof-deck-design",
+    "fill-compaction-acceptance",
+    "shoring-design-verification",
+    "emergency-spillway-check",
+    "pre-application-capacity-response",
+    "permission-to-operate-memo",
+    "backfeed-energization-reply",
+    "lv-cable-sizing"
+  ],
+  "jobs": [
+    {
+      "id": "qwen3.5-4b-h0-c40-r1",
+      "model": "qwen3.5:4b",
+      "handoff": 0,
+      "calls": 40,
+      "repeat": 1,
+      "entry_commit": "3559da5236b625157a83a2a9fed734553e3ddd05"
+    },
+    {
+      "id": "qwen3.5-4b-h1-c40-r1",
+      "model": "qwen3.5:4b",
+      "handoff": 1,
+      "calls": 40,
+      "repeat": 1,
+      "entry_commit": "16ad8a257a0e78657628f8f686429edbc1c23f43"
+    },
+    {
+      "id": "qwen3.5-9b-h0-c40-r1",
+      "model": "qwen3.5:9b",
+      "handoff": 0,
+      "calls": 40,
+      "repeat": 1,
+      "entry_commit": "b3bf868a4be01382e21a462e4fc93a7ed9a57c9c"
+    },
+    {
+      "id": "qwen3.5-9b-h1-c40-r1",
+      "model": "qwen3.5:9b",
+      "handoff": 1,
+      "calls": 40,
+      "repeat": 1,
+      "entry_commit": "dca2051aa47156d9462febe14fa62ab868127de5"
+    }
+  ],
+  "run_requested": false,
+  "judge": "local runner default; verify actual judge metadata in each result",
+  "task_runs": 116,
+  "results": []
+}
